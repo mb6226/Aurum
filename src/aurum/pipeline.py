@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import logging
 import os
@@ -360,7 +361,6 @@ def main() -> None:
             len(source_inventory[symbol]),
         )
         del raw_market, analyzed
-        import gc
         gc.collect()
 
     symbols = sorted(market_summaries)
