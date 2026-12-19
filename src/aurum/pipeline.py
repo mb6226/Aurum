@@ -81,7 +81,11 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             frame = frame.rename(columns={source: target})
             break
     if "date" in frame.columns:
-        frame["date"] = pd.to_datetime(frame["date"], utc=True, errors="coerce")
+        parsed_date = pd.to_datetime(frame["date"], utc=True, errors="coerce")
+        if "timestamp_utc" in frame.columns:
+            parsed_fallback = pd.to_datetime(frame["timestamp_utc"], utc=True, errors="coerce")
+            parsed_date = parsed_date.fillna(parsed_fallback)
+        frame["date"] = parsed_date
         invalid_dates = int(frame["date"].isna().sum())
         if invalid_dates:
             LOG.warning("Dropping %s rows with unparseable dates", invalid_dates)
