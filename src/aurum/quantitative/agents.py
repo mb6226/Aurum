@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Iterable
-
-import numpy as np
 import pandas as pd
 
 from aurum.agents.contracts import (
