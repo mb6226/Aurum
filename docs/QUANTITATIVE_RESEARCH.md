@@ -79,7 +79,7 @@ The Phase B composition root is `build_phase_b_agents(provider, markets)`. It cr
 - Anomaly Detection Agent: trailing robust median/MAD return screening.
 - Quant Research Agent: evidence-linked overview of the descriptive research outputs.
 
-Every specialist requires explicit `available_at` values from the provider. Missing availability timestamps are rejected; they are never inferred from candle timestamps. Findings cite evidence records with observation and availability times, and the runtime enables cross-agent peer review, consensus, Supervisor escalation, audit persistence, and report generation.
+Every specialist requires explicit `available_at` values from the provider. Missing availability timestamps are rejected; they are never inferred from candle timestamps. The example below is runnable only when the Parquet dataset already contains valid `available_at` metadata. The current historical M1 ingestion pipeline must be extended with a documented bar-availability rule or source publication metadata before its output can be used as a point-in-time Quant dataset; do not fabricate this field. Findings cite evidence records with observation and availability times, and the runtime enables cross-agent evidence-reference review, consensus, Supervisor escalation, audit persistence, and report generation.
 
 Example:
 
