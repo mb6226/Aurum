@@ -13,6 +13,7 @@ from aurum.agents.contracts import (
     DebateRound,
     PeerReview,
     ResearchTask,
+    Rebuttal,
     SupervisorDecision,
 )
 from aurum.agents.deliberation import summarize_consensus
