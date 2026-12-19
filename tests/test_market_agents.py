@@ -29,7 +29,7 @@ def sample_market(rows: int = 80) -> pd.DataFrame:
 @pytest.mark.asyncio
 async def test_data_quality_agent_validates_market_candles() -> None:
     provider = InMemoryMarketDataProvider({"EURUSD": sample_market()})
-    task = ResearchTask(task_id="dq-1", phase=ResearchPhase.INTELLIGENCE, objective="Check data", market="EURUSD")
+    task = ResearchTask(\n        task_id="dq-1",\n        phase=ResearchPhase.INTELLIGENCE,\n        objective="Check data",\n        market="EURUSD",\n    )
 
     result = await DataQualityAgent(provider).analyze(task)
 
@@ -44,7 +44,7 @@ async def test_data_quality_agent_flags_invalid_ohlcv() -> None:
     frame = sample_market()
     frame.loc[10, "high"] = 1.0
     provider = InMemoryMarketDataProvider({"BTCUSD": frame})
-    task = ResearchTask(task_id="dq-2", phase=ResearchPhase.INTELLIGENCE, objective="Check data", market="BTCUSD")
+    task = ResearchTask(\n        task_id="dq-2",\n        phase=ResearchPhase.INTELLIGENCE,\n        objective="Check data",\n        market="BTCUSD",\n    )
 
     result = await DataQualityAgent(provider).analyze(task)
 
@@ -55,7 +55,7 @@ async def test_data_quality_agent_flags_invalid_ohlcv() -> None:
 @pytest.mark.asyncio
 async def test_technical_agent_calculates_indicators_and_evidence() -> None:
     provider = InMemoryMarketDataProvider({"XAUUSD": sample_market()})
-    task = ResearchTask(task_id="ta-1", phase=ResearchPhase.INTELLIGENCE, objective="Analyze trend", market="XAUUSD")
+    task = ResearchTask(\n        task_id="ta-1",\n        phase=ResearchPhase.INTELLIGENCE,\n        objective="Analyze trend",\n        market="XAUUSD",\n    )
 
     result = await TechnicalAnalysisAgent(provider).analyze(task)
 
@@ -69,7 +69,7 @@ async def test_technical_agent_calculates_indicators_and_evidence() -> None:
 @pytest.mark.asyncio
 async def test_technical_agent_declines_short_history() -> None:
     provider = InMemoryMarketDataProvider({"WTI": sample_market(12)})
-    task = ResearchTask(task_id="ta-2", phase=ResearchPhase.INTELLIGENCE, objective="Analyze trend", market="WTI")
+    task = ResearchTask(\n        task_id="ta-2",\n        phase=ResearchPhase.INTELLIGENCE,\n        objective="Analyze trend",\n        market="WTI",\n    )
 
     result = await TechnicalAnalysisAgent(provider).analyze(task)
 
