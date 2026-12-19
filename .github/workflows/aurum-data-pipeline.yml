@@ -15,6 +15,7 @@ on:
     paths:
       - "src/aurum/pipeline.py"
       - "src/aurum/agents/market.py"
+      - "tests/**"
       - ".github/workflows/aurum-data-pipeline.yml"
 
 permissions:
