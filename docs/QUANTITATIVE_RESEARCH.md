@@ -26,6 +26,10 @@ These are descriptive research features, not forecasts or trading signals. The a
 
 - stationarity_diagnostics: complementary Augmented Dickey-Fuller (ADF) and KPSS tests per market. ADF uses a unit-root null; KPSS uses a level-stationarity null. The joint interpretation is conservative and may be inconclusive. The function enforces minimum sample size and rejects constant/non-finite series. Test outcomes are diagnostics, not proof of stationarity.
 
+## Regime-conditioned research
+
+`regime_conditioned_statistics` compares descriptive return distributions across externally supplied market-regime labels. Inputs must include each return's availability time and the regime label's own availability time. Labels that became available after the return are rejected to prevent look-ahead classification. The output reports observations, mean, sample standard deviation, median, 5th/95th percentiles, and observed timestamp range for each market/regime pair. Groups below the configured minimum are explicitly flagged. This first version is descriptive only: it does not infer regimes, test differences for statistical significance, or establish that a regime label was generated without future information. The regime provider must document its causal/point-in-time construction.
+
 ## Multiple-testing-aware hypothesis tests
 
 The mean-return hypothesis test performs one one-sample t-test per market against a configurable null mean. It reports sample size, estimated mean difference, t-statistic, raw p-value, adjusted p-value, and the decision at the configured alpha. The default Benjamini-Hochberg false-discovery-rate correction (fdr_bh) is applied across all market tests in the same call; Bonferroni, Holm, and Benjamini-Yekutieli (fdr_by) are also supported. The correction family is exactly the markets passed in one invocation, so researchers must include the complete pre-specified family rather than selectively testing markets. A significant mean is not evidence of persistence, predictability, or profitability; serial dependence, heteroskedasticity, structural breaks, and economic costs are not addressed by this simple test.
