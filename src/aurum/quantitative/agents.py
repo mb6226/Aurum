@@ -127,19 +127,64 @@ class _QuantitativeAgent:
         dangling = sorted(
             {ref for finding in target.findings for ref in finding.evidence_ids if ref not in valid}
         )
+        material = " ".join(
+            [
+                target.summary,
+                *target.limitations,
+                *(item.methodology or "" for item in target.evidence),
+                *(caveat for finding in target.findings for caveat in finding.caveats),
+            ]
+        ).lower()
+        review_lenses = {
+            "statistical_analysis": (
+                ("autocorrelation", "serial dependence and distributional assumptions"),
+                "Check whether serial dependence and distributional assumptions are addressed.",
+            ),
+            "time_series": (
+                ("regular", "sampling regularity and missing intervals"),
+                "Check whether sampling regularity, gaps, and structural breaks are addressed.",
+            ),
+            "volatility": (
+                ("annualiz", "volatility scale and annualization assumptions"),
+                "Check whether volatility scaling, window choice, and clustering limitations are explicit.",
+            ),
+            "correlation": (
+                ("rolling", "correlation stability over time"),
+                "Check whether time-varying dependence and sample instability are acknowledged.",
+            ),
+            "anomaly_detection": (
+                ("source", "source-data quality and event context"),
+                "Check whether flagged observations are validated against source quality and event context.",
+            ),
+            "quant_research": (
+                ("out-of-sample", "out-of-sample validation and predictive limitations"),
+                "Check whether predictive claims are separated from descriptive evidence and out-of-sample validation.",
+            ),
+        }
+        token, concern = review_lenses[self.agent_id]
+        concerns = [] if token in material else [concern]
+        if dangling:
+            verdict = ReviewVerdict.REQUEST_EVIDENCE
+            rationale = "Quantitative finding contains unresolved evidence references."
+        elif concerns:
+            verdict = ReviewVerdict.CHALLENGE
+            rationale = (
+                f"{self.agent_name} raised a substantive methodological challenge "
+                f"against {target.agent_name}."
+            )
+        else:
+            verdict = ReviewVerdict.ACCEPT
+            rationale = (
+                f"{self.agent_name} found its review criteria addressed in "
+                f"{target.agent_name}'s disclosed methodology and limitations."
+            )
         return PeerReview(
             task_id=task.task_id,
             reviewer_agent_id=self.agent_id,
             target_agent_id=target.agent_id,
-            verdict=ReviewVerdict.REQUEST_EVIDENCE if dangling else ReviewVerdict.ACCEPT,
-            rationale=(
-                "Quantitative finding contains unresolved evidence references."
-                if dangling
-                else (
-                    "Evidence references resolve; methodology remains subject to "
-                    "independent review."
-                )
-            ),
+            verdict=verdict,
+            rationale=rationale,
+            concerns=concerns,
             missing_evidence=dangling,
         )
 
