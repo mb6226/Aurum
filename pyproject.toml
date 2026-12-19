@@ -13,6 +13,8 @@ authors = [{ name = "Aurum Contributors" }]
 dependencies = [
     "pydantic>=2.7,<3",
     "pydantic-settings>=2.2,<3",
+    "pandas>=2.2,<3",
+    "pyarrow>=16,<25",
 ]
 
 [project.optional-dependencies]
