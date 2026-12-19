@@ -6,7 +6,7 @@
 - [x] Add typed research, evidence, analysis, peer-review, rebuttal, and supervisor-decision contracts.
 - [x] Add a deterministic consensus summary that preserves dissent and blocking reviews.
 - [x] Add SQLite-backed persistent audit storage for tasks, analyses, reviews, debate rounds, and supervisor decisions.
-- [ ] Add model/provider adapters and bounded LangGraph orchestration.
+- [x] Add a provider-independent asynchronous runtime for concurrent specialist analysis, cross-agent peer review, consensus, Supervisor escalation, and audit persistence.\n- [ ] Add model/provider adapters and bounded LangGraph orchestration.
 
 ## Phase A — Financial Market Intelligence
 
