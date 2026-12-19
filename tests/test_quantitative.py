@@ -1,6 +1,6 @@
 """Tests for point-in-time quantitative research primitives."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pandas as pd
 import pytest
@@ -77,7 +77,8 @@ def test_anomaly_detection_uses_trailing_observations_only() -> None:
     frame.loc[frame["symbol"] == "AAA", "close"] = frame.loc[
         frame["symbol"] == "AAA", "close"
     ].astype(float)
-    frame.loc[frame.index[-1], "close"] = 300.0
+    last_aaa_index = frame.index[frame["symbol"] == "AAA"][-1]
+    frame.loc[last_aaa_index, "close"] = 300.0
     returns = prepare_point_in_time_returns(frame)
     flagged = detect_return_anomalies(
         returns.loc[returns["symbol"] == "AAA"].reset_index(drop=True),
