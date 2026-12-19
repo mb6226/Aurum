@@ -66,7 +66,8 @@ class ParquetMarketDataProvider:
         if selected.empty:
             available = sorted(cached["symbol"].dropna().astype(str).str.upper().unique())
             raise ValueError(
-                f"No candles found for {symbol}; available markets in {dataset_path.name}: {available}"
+                f"No candles found for {symbol}; available markets in "
+                f"{dataset_path.name}: {available}"
             )
         aliases = {
             "timestamp": "date",
