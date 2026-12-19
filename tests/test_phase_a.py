@@ -3,9 +3,14 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
+import pytest
+
+from aurum.agents.audit_store import AuditStore
 from aurum.agents.context import MacroRecord, NewsRecord
+from aurum.agents.contracts import ResearchPhase, ResearchTask
 from aurum.agents.market import InMemoryMarketDataProvider
 from aurum.agents.phase_a import build_phase_a_agents
+from aurum.agents.runtime import ResearchRuntime
 
 
 @dataclass
@@ -85,3 +90,54 @@ def test_phase_a_factory_registers_all_six_specialists() -> None:
         "sentiment",
         "market_regime",
     ]
+
+
+
+@pytest.mark.asyncio
+async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> None:
+    dates = pd.date_range("2026-01-01", periods=80, freq="min", tz="UTC")
+    close = pd.Series(range(100, 180), dtype=float)
+    candles = pd.DataFrame(
+        {
+            "date": dates,
+            "open": close - 0.2,
+            "high": close + 0.5,
+            "low": close - 0.5,
+            "close": close,
+            "volume": 10.0,
+        }
+    )
+    agents = build_phase_a_agents(
+        InMemoryMarketDataProvider({"DJ30": candles}),
+        _NewsProvider(),
+        _MacroProvider(),
+        _SentimentProvider(),
+    )
+    task = ResearchTask(
+        task_id="phase-a-runtime-1",
+        phase=ResearchPhase.INTELLIGENCE,
+        objective="Run the six Phase A specialists and cross-review their evidence.",
+        market="DJ30",
+    )
+    store = AuditStore(tmp_path / "phase-a-audit.sqlite")
+    
+    decision = await ResearchRuntime(agents, store).run(task)
+    artifacts = store.list_artifacts(task.task_id)
+
+    assert decision.task_id == task.task_id
+    assert len(artifacts["analyses"]) == 6
+    assert len(artifacts["reviews"]) == 30
+    assert len(artifacts["debate_rounds"]) == 1
+    assert len(artifacts["supervisor_decisions"]) == 1
+    assert {item["agent_id"] for item in artifacts["analyses"]} == {
+        "data",
+        "news",
+        "macro",
+        "technical",
+        "sentiment",
+        "market_regime",
+    }
+    assert all(
+        review["reviewer_agent_id"] != review["target_agent_id"]
+        for review in artifacts["reviews"]
+    )
