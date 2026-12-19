@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +21,11 @@ class ExperimentConfig(StrictModel):
     experiment_id: str
     hypothesis: str
     markets: list[str] = Field(min_length=1)
-    start_at: pd.Timestamp
-    end_at: pd.Timestamp
-    train_end: pd.Timestamp
-    test_start: pd.Timestamp
+    start_at: datetime
+    end_at: datetime
+    train_end: datetime
+    test_start: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     lookback: int = Field(default=60, ge=2)
     minimum_observations: int = Field(default=30, ge=2)
     data_snapshot_id: str
@@ -76,16 +78,14 @@ def prepare_point_in_time_returns(frame: pd.DataFrame) -> pd.DataFrame:
     previous_close = grouped["close"].shift(1)
     previous_available = grouped["available_at"].shift(1)
     data["return_1"] = data["close"].div(previous_close).sub(1.0)
-    data["return_available_at"] = data[["available_at"]].copy()
+    data["return_available_at"] = data["available_at"]
     has_previous = previous_available.notna()
-    data.loc[has_previous, "return_available_at"] = data.loc[
-        has_previous, ["available_at"]
-    ].max(axis=1)
+    latest_availability = np.maximum(
+        data.loc[has_previous, "available_at"].astype("int64"),
+        previous_available.loc[has_previous].astype("int64"),
+    )
     data.loc[has_previous, "return_available_at"] = pd.to_datetime(
-        np.maximum(
-            data.loc[has_previous, "available_at"].astype("int64"),
-            previous_available.loc[has_previous].astype("int64"),
-        ),
+        latest_availability,
         utc=True,
     )
     return data
@@ -159,12 +159,21 @@ def detect_return_anomalies(
     baseline = grouped.transform(
         lambda values: values.shift(1).rolling(window, min_periods=window).median()
     )
-    absolute_deviation = (result["return_1"] - baseline).abs()
-    mad = absolute_deviation.groupby(result["symbol"], sort=False).transform(
-        lambda values: values.shift(1).rolling(window, min_periods=window).median()
+    mad = grouped.transform(
+        lambda values: values.shift(1).rolling(window, min_periods=window).apply(
+            lambda sample: float(np.median(np.abs(sample - np.median(sample)))),
+            raw=True,
+        )
     )
+    deviation = (result["return_1"] - baseline).abs()
     scale = 1.4826 * mad
-    result["robust_z_score"] = (result["return_1"] - baseline).div(scale.where(scale > 0))
+    robust_score = deviation.div(scale.where(scale > 0))
+    zero_scale_outlier = scale.eq(0) & deviation.gt(0)
+    result["robust_z_score"] = robust_score.mask(zero_scale_outlier, np.inf)
+    result["robust_z_score"] = result["robust_z_score"].mask(
+        scale.eq(0) & deviation.eq(0),
+        0.0,
+    )
     result["is_anomaly"] = result["robust_z_score"].abs().gt(threshold).fillna(False)
     return result
 
