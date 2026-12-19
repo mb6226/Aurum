@@ -278,7 +278,10 @@ def main() -> None:
         f"Markets analyzed: {len(summary['symbols'])}",
         "",
         "## Per-market summary",
-        "| Symbol | Rows | First date | Last date | Latest close | Latest RSI(14) | Phase A report |",
+        (
+            "| Symbol | Rows | First date | Last date | Latest close | "
+            "Latest RSI(14) | Phase A report |"
+        ),
         "|---|---:|---|---|---:|---:|---|",
     ]
     for symbol, market in summary["market_summaries"].items():
