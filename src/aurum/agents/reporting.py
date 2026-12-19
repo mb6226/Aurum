@@ -81,7 +81,7 @@ def build_research_report(
 
 def _cell(value: object) -> str:
     """Keep Markdown tables structurally valid for source text containing pipes."""
-    return str(value).replace("|", "\\|").replace("\\n", " ")
+    return str(value).replace("|", "\\|").replace("\n", " ")
 
 
 def render_research_report(report: dict[str, Any]) -> str:
@@ -107,7 +107,8 @@ def render_research_report(report: dict[str, Any]) -> str:
         "",
         f"- Decision: {_cell(decision['decision'])}",
         f"- Human review required: {decision['requires_human_review']}",
-        f"- Unresolved disagreements: {', '.join(decision['unresolved_disagreements']) or 'None recorded'}",
+        "- Unresolved disagreements: "
+        + (", ".join(decision["unresolved_disagreements"]) or "None recorded"),
         "",
         "## Specialist findings",
         "",
@@ -147,6 +148,7 @@ def render_research_report(report: dict[str, Any]) -> str:
 
     lines.extend(["", "## Limitations", ""])
     limitations = report.get("limitations", [])
-    lines.extend([f"- {_cell(item)}" for item in limitations] or ["- No limitations were supplied."])
+    limitation_lines = [f"- {_cell(item)}" for item in limitations]
+    lines.extend(limitation_lines or ["- No limitations were supplied."])
     lines.extend(["", f"> {report['disclaimer']}", ""])
     return "\n".join(lines)
