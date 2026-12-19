@@ -388,9 +388,7 @@ class QuantResearchAgent(_QuantitativeAgent):
             task,
             summary,
             evidence,
-            caveats=[
-                "This is exploratory descriptive research, not a validated predictive model."
-            ],
+            caveats=["This is exploratory descriptive research, not a validated predictive model."],
             limitations=[
                 "No hypothesis significance testing, model fitting, or out-of-sample "
                 "validation is performed."
