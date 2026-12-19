@@ -24,6 +24,18 @@ The function rejects missing or invalid required values, duplicate market/timest
 
 These are descriptive research features, not forecasts or trading signals. The anomaly detector is a screening cue and requires contextual review.
 
+## Immutable dataset snapshots
+
+The ingestion pipeline stores a content-addressed copy of each processed Parquet dataset under
+`data/processed/snapshots/<sha256>/`. The snapshot ID is the SHA-256 digest of the exact
+Parquet file bytes. Each snapshot contains the data file and a JSON manifest with the digest,
+file size, row count, symbols, columns, and creation timestamp. Existing snapshots are verified
+and returned unchanged; corrupted copies are rejected rather than overwritten.
+
+These snapshots provide file-level reproducibility and provenance, but do **not** by themselves
+make a dataset point-in-time safe. Historical M1 data still needs a defensible availability-time
+rule or source publication metadata before it can be used in point-in-time quantitative research.
+
 ## Reproducible experiments
 
 ExperimentConfig records the hypothesis, market universe, sample window, chronological train/test boundary, lookback, minimum observations, data snapshot ID, and code version. The validator requires:
