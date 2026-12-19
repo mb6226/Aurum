@@ -10,6 +10,8 @@ def test_symbol_from_mega_paths() -> None:
     assert symbol_from_source("M1/WTI_M1_2011.csv.gz") == "WTI"
     assert symbol_from_source("M1/XAUUSD_M1_2003.csv.gz") == "XAUUSD"
     assert symbol_from_source("BTCUSD_M1/2012.csv.gz") == "BTCUSD"
+    assert symbol_from_source("TraderSI/BTCUSD_M1/2012.csv.gz") == "BTCUSD"
+    assert symbol_from_source("TraderSI/M1/DJ30_M1_2013.csv.gz") == "DJ30"
 
 
 def test_expected_six_markets_are_configured() -> None:
