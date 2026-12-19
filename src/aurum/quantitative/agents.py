@@ -137,7 +137,7 @@ class _QuantitativeAgent:
         ).lower()
         review_lenses = {
             "statistical_analysis": (
-                ("autocorrelation", "serial dependence and distributional assumptions"),
+                "autocorrelation",
                 "Check whether serial dependence and distributional assumptions are addressed.",
             ),
             "time_series": (
