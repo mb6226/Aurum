@@ -14,7 +14,9 @@ Add a repository Actions variable (not a secret) named `MEGA_REMOTE_PATH` contai
 
 ## Supported input files
 
-The initial ingestion pipeline reads CSV and Parquet files recursively. Files are downloaded into the runner's temporary workspace, normalized, and analyzed. The processed Parquet file and Markdown/JSON reports are uploaded as workflow artifacts; raw data is not committed to Git.
+The ingestion pipeline inventories supported CSV, gzip-compressed CSV, and Parquet files before loading data. It requires all six configured markets and rejects unrecognized source paths. To keep long M1 histories within runner memory, it processes one market at a time and writes six independent Parquet partitions under `data/processed/markets/`. Each market partition receives a content-addressed SHA-256 snapshot and is then used for its own eight-specialist Phase A report. Raw data is not committed to Git.
+
+The per-market integrity summary includes row counts, date coverage, duplicate timestamps, invalid OHLC bounds, nonpositive closes, negative volume, and intervals longer than one minute. Longer intervals are reported as **potential gaps**, not automatically classified as missing bars: market sessions, holidays, and vendor conventions still need calendar-aware interpretation.
 
 ## Run
 
