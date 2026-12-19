@@ -11,8 +11,6 @@ from aurum.agents.market import (
     TechnicalAnalysisAgent,
 )
 
-
-
 def sample_market(rows: int = 80) -> pd.DataFrame:
     start = datetime(2026, 1, 1, tzinfo=UTC)
     close = [100.0 + index * 0.2 for index in range(rows)]
