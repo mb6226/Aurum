@@ -1,6 +1,6 @@
 """Quantitative research engines, experiment primitives, and Phase B agents."""
 
-from aurum.quantitative.agents import (
+from aurum.quantitative.availability import (\n    annotate_point_in_time_availability,\n    availability_quality_summary,\n)\nfrom aurum.quantitative.agents import (
     AnomalyDetectionAgent,
     CorrelationAgent,
     QuantResearchAgent,
@@ -28,7 +28,7 @@ from aurum.quantitative.research import (
 from aurum.quantitative.snapshots import create_dataset_snapshot
 
 __all__ = [
-    "AnomalyDetectionAgent",
+    "AnomalyDetectionAgent",\n    "annotate_point_in_time_availability",\n    "availability_quality_summary",
     "CorrelationAgent",
     "ExperimentConfig",
     "HypothesisRegistry",
