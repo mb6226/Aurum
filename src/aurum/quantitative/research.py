@@ -199,6 +199,75 @@ def detect_return_anomalies(
     return result
 
 
+def stationarity_diagnostics(
+    returns: pd.DataFrame,
+    *,
+    minimum_observations: int = 50,
+    alpha: float = 0.05,
+) -> pd.DataFrame:
+    """Run complementary ADF and KPSS tests on each market's return series.
+
+    ADF tests the unit-root null; KPSS tests the level-stationarity null.
+    Their joint interpretation is deliberately conservative. These tests are
+    diagnostics, not proof of stationarity or a guarantee of model validity.
+    """
+    import warnings
+
+    from statsmodels.tsa.stattools import adfuller, kpss
+
+    if minimum_observations < 20:
+        raise ValueError("minimum_observations must be at least 20")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be between 0 and 1")
+    if not {"symbol", "return_1"}.issubset(returns.columns):
+        raise ValueError("Returns frame must contain symbol and return_1")
+
+    rows: list[dict[str, Any]] = []
+    for symbol, group in returns.groupby("symbol", sort=True):
+        values = pd.to_numeric(group["return_1"], errors="coerce").dropna().to_numpy(dtype=float)
+        if not np.isfinite(values).all():
+            raise ValueError(f"Non-finite returns found for {symbol}")
+        if len(values) < minimum_observations:
+            raise ValueError(
+                f"{symbol} has {len(values)} observations; "
+                f"at least {minimum_observations} are required"
+            )
+        if np.ptp(values) == 0:
+            raise ValueError(f"Stationarity tests are undefined for constant returns: {symbol}")
+
+        adf_result = adfuller(values, regression="c", autolag="AIC")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            kpss_result = kpss(values, regression="c", nlags="auto")
+
+        adf_rejects_unit_root = bool(adf_result[1] < alpha)
+        kpss_rejects_stationarity = bool(kpss_result[1] < alpha)
+        if adf_rejects_unit_root and not kpss_rejects_stationarity:
+            interpretation = "consistent_with_stationarity"
+        elif not adf_rejects_unit_root and kpss_rejects_stationarity:
+            interpretation = "consistent_with_nonstationarity"
+        else:
+            interpretation = "inconclusive_or_conflicting"
+
+        rows.append(
+            {
+                "symbol": str(symbol),
+                "observations": int(len(values)),
+                "adf_statistic": float(adf_result[0]),
+                "adf_p_value": float(adf_result[1]),
+                "adf_lags": int(adf_result[2]),
+                "adf_rejects_unit_root": adf_rejects_unit_root,
+                "kpss_statistic": float(kpss_result[0]),
+                "kpss_p_value": float(kpss_result[1]),
+                "kpss_lags": int(kpss_result[2]),
+                "kpss_rejects_stationarity": kpss_rejects_stationarity,
+                "alpha": alpha,
+                "interpretation": interpretation,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 class HypothesisRegistry:
     """SQLite registry for immutable experiment specifications and recorded results."""
 
