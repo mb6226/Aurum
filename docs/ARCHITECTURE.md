@@ -118,3 +118,16 @@ LLMs may summarize documents, extract claims, explain computed metrics, and coor
 6. Add Phase C portfolio, scenario, and investment-committee workflows.
 
 The six initial M1 markets are DJ30, EURUSD, USDINDEX, WTI, XAUUSD, and BTCUSD. M1 source data must be retained; higher timeframes should be derived as additional views, not replacements.
+
+The initial Phase A composition currently instantiates seven deterministic specialists: Data, News, Macro, Technical, Sentiment, Market Regime, and Fundamental. The Fundamental Agent uses explicit asset-class applicability rather than applying equity valuation ratios to every instrument:
+
+| Market | Initial asset class |
+|---|---|
+| DJ30 | Equity index |
+| EURUSD | Foreign exchange |
+| USDINDEX | Currency index |
+| WTI | Energy commodity |
+| XAUUSD | Precious metal |
+| BTCUSD | Crypto |
+
+Fundamental observations must declare applicable markets or asset classes and retain observation/availability timestamps. Missing provider data is reported as insufficient data; the agent does not fabricate values or infer a directional stance from metric presence alone.
