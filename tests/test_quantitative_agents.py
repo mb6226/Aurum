@@ -16,23 +16,27 @@ def pit_market(seed: int) -> pd.DataFrame:
     timestamps = pd.date_range("2025-01-01", periods=100, freq="min", tz="UTC")
     returns = rng.normal(0.0001, 0.001, size=len(timestamps))
     close = 100.0 * np.cumprod(1.0 + returns)
-    return pd.DataFrame({
-        "date": timestamps,
-        "available_at": timestamps + pd.Timedelta(minutes=1),
-        "open": close,
-        "high": close * 1.001,
-        "low": close * 0.999,
-        "close": close,
-        "volume": np.full(len(close), 100.0),
-    })
+    return pd.DataFrame(
+        {
+            "date": timestamps,
+            "available_at": timestamps + pd.Timedelta(minutes=1),
+            "open": close,
+            "high": close * 1.001,
+            "low": close * 0.999,
+            "close": close,
+            "volume": np.full(len(close), 100.0),
+        }
+    )
 
 
 @pytest.mark.asyncio
 async def test_phase_b_factory_builds_six_independent_quant_agents() -> None:
-    provider = InMemoryMarketDataProvider({
-        "DJ30": pit_market(1),
-        "XAUUSD": pit_market(2),
-    })
+    provider = InMemoryMarketDataProvider(
+        {
+            "DJ30": pit_market(1),
+            "XAUUSD": pit_market(2),
+        }
+    )
     agents = build_phase_b_agents(provider, ("DJ30", "XAUUSD"))
 
     assert [agent.agent_id for agent in agents] == [
