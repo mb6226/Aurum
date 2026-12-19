@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import pandas as pd
-
 import pytest
 
 from aurum.agents.audit_store import AuditStore
