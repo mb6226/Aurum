@@ -35,6 +35,9 @@ class ExperimentConfig(StrictModel):
     def validate_experiment_window(self) -> ExperimentConfig:
         if len(set(market.upper() for market in self.markets)) != len(self.markets):
             raise ValueError("Experiment markets must be unique")
+        timestamps = (self.start_at, self.end_at, self.train_end, self.test_start, self.created_at)
+        if any(value.tzinfo is None or value.utcoffset() is None for value in timestamps):
+            raise ValueError("All experiment timestamps must be timezone-aware")
         if not (self.start_at < self.train_end < self.test_start <= self.end_at):
             raise ValueError(
                 "Experiment windows must satisfy start_at < train_end < test_start <= end_at"
@@ -42,7 +45,11 @@ class ExperimentConfig(StrictModel):
         return self
 
 
-def prepare_point_in_time_returns(frame: pd.DataFrame) -> pd.DataFrame:
+def prepare_point_in_time_returns(
+    frame: pd.DataFrame,
+    *,
+    as_of: datetime | str | pd.Timestamp | None = None,
+) -> pd.DataFrame:
     """Normalize close prices and calculate returns with explicit availability times.
 
     The caller must provide when each observation became available. The engine
@@ -70,7 +77,18 @@ def prepare_point_in_time_returns(frame: pd.DataFrame) -> pd.DataFrame:
     if (data["available_at"] < data["timestamp"]).any():
         raise ValueError("An observation cannot be available before its timestamp")
     data["symbol"] = data["symbol"].astype(str).str.upper()
-    if data.duplicated(["symbol", "timestamp"]).any():
+    if as_of is not None:
+        cutoff = pd.to_datetime(as_of, utc=True, errors="coerce")
+        if pd.isna(cutoff):
+            raise ValueError("as_of must be a valid timestamp")
+        data = data.loc[data["available_at"] <= cutoff].copy()
+        if data.duplicated(["symbol", "timestamp", "available_at"]).any():
+            raise ValueError("Duplicate symbol/timestamp/version observations are not permitted")
+        data = (
+            data.sort_values(["symbol", "timestamp", "available_at"])
+            .drop_duplicates(["symbol", "timestamp"], keep="last")
+        )
+    elif data.duplicated(["symbol", "timestamp"]).any():
         raise ValueError("Duplicate symbol/timestamp observations are not permitted")
     data = data.sort_values(["symbol", "timestamp"]).reset_index(drop=True)
 
