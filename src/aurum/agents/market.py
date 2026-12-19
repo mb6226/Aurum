@@ -196,9 +196,7 @@ class DataQualityAgent(_MarketAgent):
             limitations=(
                 []
                 if passed
-                else [
-                    "OHLCV constraints, timestamp integrity, or volume validation failed."
-                ]
+                else ["OHLCV constraints, timestamp integrity, or volume validation failed."]
             ),
         )
 
