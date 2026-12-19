@@ -142,6 +142,44 @@ def load_tabular_files(symbol: str | None = None) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True, sort=False)
 
 
+def market_integrity_summary(frame: pd.DataFrame) -> dict[str, Any]:
+    """Report candle defects and possible gaps without assuming market calendars."""
+    required = ["open", "high", "low", "close", "volume"]
+    missing_columns = sorted(set(required) - set(frame.columns))
+    if "date" not in frame.columns:
+        raise ValueError("Market integrity summary requires a normalized date column")
+    dates = pd.to_datetime(frame["date"], utc=True, errors="coerce")
+    valid_dates = dates.dropna().sort_values()
+    intervals = valid_dates.diff().dropna()
+    long_intervals = intervals[intervals > pd.Timedelta(minutes=1)]
+    result: dict[str, Any] = {
+        "rows": int(len(frame)),
+        "missing_ohlcv_columns": missing_columns,
+        "invalid_timestamp_rows": int(dates.isna().sum()),
+        "duplicate_timestamp_rows": int(dates.duplicated().sum()),
+        "interbar_intervals_over_one_minute": int(len(long_intervals)),
+        "largest_interbar_interval_seconds": (
+            float(long_intervals.max().total_seconds()) if not long_intervals.empty else None
+        ),
+        "gap_interpretation": (
+            "Intervals over one minute are potential gaps only; market sessions, "
+            "holidays, and source conventions are not calendar-adjusted."
+        ),
+    }
+    if not missing_columns:
+        numeric = frame[required].apply(pd.to_numeric, errors="coerce")
+        result["missing_or_non_numeric_ohlcv_rows"] = int(numeric.isna().any(axis=1).sum())
+        result["invalid_ohlc_bounds"] = int(
+            (
+                (numeric["high"] < numeric[["open", "close", "low"]].max(axis=1))
+                | (numeric["low"] > numeric[["open", "close", "high"]].min(axis=1))
+            ).sum()
+        )
+        result["nonpositive_close_rows"] = int((numeric["close"] <= 0).sum())
+        result["negative_volume_rows"] = int((numeric["volume"] < 0).sum())
+    return result
+
+
 def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Normalize OHLCV data and calculate indicators independently per symbol."""
     frame.columns = [str(column).strip().lower().replace(" ", "_") for column in frame.columns]
@@ -212,6 +250,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         latest = market.iloc[-1]
         market_summaries[str(symbol)] = {
             "rows": int(len(market)),
+            "data_integrity": market_integrity_summary(market),
             "first_date": market["date"].min().isoformat() if "date" in market else None,
             "last_date": market["date"].max().isoformat() if "date" in market else None,
             "source_files": sorted(market["source_file"].dropna().astype(str).unique().tolist()),
