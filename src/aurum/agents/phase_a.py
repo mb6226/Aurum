@@ -1,4 +1,4 @@
-"""Composition root for the six initial Phase A market-intelligence specialists."""
+"""Composition root for the seven initial Phase A market-intelligence specialists."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def build_phase_a_agents(
     sentiment: SentimentProvider,
     fundamental: FundamentalProvider | None = None,
 ) -> list[ResearchAgent]:
-    """Build the six independent Phase A specialists using injected read-only providers.
+    """Build seven independent Phase A specialists using injected read-only providers.
 
     Providers are deliberately injected: this composition layer does not hide API
     credentials, choose vendors, or silently substitute fabricated data.
