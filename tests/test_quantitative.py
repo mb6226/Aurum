@@ -1,0 +1,133 @@
+"""Tests for point-in-time quantitative research primitives."""
+
+from datetime import UTC, datetime, timedelta
+
+import pandas as pd
+import pytest
+
+from aurum.quantitative.research import (
+    ExperimentConfig,
+    HypothesisRegistry,
+    correlation_matrix,
+    descriptive_statistics,
+    detect_return_anomalies,
+    prepare_point_in_time_returns,
+    rolling_volatility,
+)
+
+
+def sample_prices() -> pd.DataFrame:
+    timestamps = pd.date_range("2026-01-01", periods=100, freq="min", tz="UTC")
+    close_a = [100.0 + index * 0.1 for index in range(100)]
+    close_b = [200.0 + index * 0.2 for index in range(100)]
+    return pd.DataFrame(
+        [
+            {
+                "timestamp": timestamp,
+                "available_at": timestamp + pd.Timedelta(minutes=1),
+                "symbol": symbol,
+                "close": close,
+            }
+            for symbol, values in (("AAA", close_a), ("BBB", close_b))
+            for timestamp, close in zip(timestamps, values, strict=True)
+        ]
+    )
+
+
+def test_point_in_time_returns_require_explicit_availability_and_preserve_it() -> None:
+    frame = sample_prices()
+    returns = prepare_point_in_time_returns(frame)
+
+    first = returns.loc[returns["symbol"] == "AAA"].iloc[0]
+    second = returns.loc[returns["symbol"] == "AAA"].iloc[1]
+    assert pd.isna(first["return_1"])
+    assert second["return_1"] == pytest.approx(0.001)
+    assert second["return_available_at"] == second["available_at"]
+
+
+def test_point_in_time_returns_reject_lookahead_and_duplicate_bars() -> None:
+    frame = sample_prices()
+    frame.loc[0, "available_at"] = frame.loc[0, "timestamp"] - pd.Timedelta(seconds=1)
+    with pytest.raises(ValueError, match="available before"):
+        prepare_point_in_time_returns(frame)
+
+    frame = sample_prices()
+    frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
+    with pytest.raises(ValueError, match="Duplicate"):
+        prepare_point_in_time_returns(frame)
+
+
+def test_quantitative_statistics_correlation_and_volatility() -> None:
+    returns = prepare_point_in_time_returns(sample_prices())
+    stats = descriptive_statistics(returns)
+    corr = correlation_matrix(returns, minimum_overlap=30)
+    vol = rolling_volatility(returns, window=10)
+
+    assert stats["symbol"].tolist() == ["AAA", "BBB"]
+    assert stats["observations"].tolist() == [99, 99]
+    assert corr.loc["AAA", "BBB"] == pytest.approx(1.0)
+    assert vol.loc[vol["symbol"] == "AAA", "volatility"].notna().sum() == 90
+
+
+def test_anomaly_detection_uses_trailing_observations_only() -> None:
+    frame = sample_prices()
+    frame.loc[frame["symbol"] == "AAA", "close"] = [
+        100.0 + index * 0.1 for index in range(100)
+    ]
+    frame.loc[frame["symbol"] == "AAA", "close"] = frame.loc[
+        frame["symbol"] == "AAA", "close"
+    ].astype(float)
+    frame.loc[frame.index[-1], "close"] = 300.0
+    returns = prepare_point_in_time_returns(frame)
+    flagged = detect_return_anomalies(
+        returns.loc[returns["symbol"] == "AAA"].reset_index(drop=True),
+        window=20,
+        threshold=4.5,
+    )
+    assert flagged.iloc[-1]["is_anomaly"]
+
+
+def test_experiment_config_enforces_chronological_holdout() -> None:
+    base = {
+        "experiment_id": "hypothesis-001",
+        "hypothesis": "Returns differ across two regimes",
+        "markets": ["XAUUSD", "BTCUSD"],
+        "start_at": "2025-01-01T00:00:00Z",
+        "end_at": "2026-01-01T00:00:00Z",
+        "train_end": "2025-09-01T00:00:00Z",
+        "test_start": "2025-10-01T00:00:00Z",
+        "data_snapshot_id": "snapshot-sha256",
+        "code_version": "test-version",
+    }
+    config = ExperimentConfig.model_validate(base)
+    assert config.lookback == 60
+
+    invalid = {**base, "test_start": "2025-08-01T00:00:00Z"}
+    with pytest.raises(ValueError, match="train_end"):
+        ExperimentConfig.model_validate(invalid)
+
+
+def test_hypothesis_registry_is_persistent_and_rejects_config_drift(tmp_path) -> None:
+    config = ExperimentConfig(
+        experiment_id="persisted-hypothesis",
+        hypothesis="A deterministic test hypothesis",
+        markets=["DJ30"],
+        start_at=datetime(2025, 1, 1, tzinfo=UTC),
+        end_at=datetime(2026, 1, 1, tzinfo=UTC),
+        train_end=datetime(2025, 8, 1, tzinfo=UTC),
+        test_start=datetime(2025, 9, 1, tzinfo=UTC),
+        data_snapshot_id="snapshot-1",
+        code_version="commit-1",
+    )
+    path = tmp_path / "hypotheses.sqlite"
+    registry = HypothesisRegistry(path)
+    registry.register(config)
+    registry.record_result(config.experiment_id, {"p_value": 0.03, "observations": 100})
+
+    restored = HypothesisRegistry(path).get(config.experiment_id)
+    assert restored is not None
+    assert restored["result"] == {"observations": 100, "p_value": 0.03}
+
+    changed = config.model_copy(update={"lookback": 120})
+    with pytest.raises(ValueError, match="different settings"):
+        registry.register(changed)
