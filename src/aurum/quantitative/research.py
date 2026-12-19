@@ -160,9 +160,13 @@ def detect_return_anomalies(
         lambda values: values.shift(1).rolling(window, min_periods=window).median()
     )
     mad = grouped.transform(
-        lambda values: values.shift(1).rolling(window, min_periods=window).apply(
-            lambda sample: float(np.median(np.abs(sample - np.median(sample)))),
-            raw=True,
+        lambda values: (
+            values.shift(1)
+            .rolling(window, min_periods=window)
+            .apply(
+                lambda sample: float(np.median(np.abs(sample - np.median(sample)))),
+                raw=True,
+            )
         )
     )
     deviation = (result["return_1"] - baseline).abs()
