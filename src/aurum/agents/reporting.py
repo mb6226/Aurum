@@ -54,9 +54,7 @@ def build_research_report(
         "market": task.market,
         "horizon": task.horizon or "unspecified",
         "objective": task.objective,
-        "specialist_analyses": [
-            analysis.model_dump(mode="json") for analysis in analyses
-        ],
+        "specialist_analyses": [analysis.model_dump(mode="json") for analysis in analyses],
         "consensus": consensus.model_dump(mode="json"),
         "supervisor_decision": decision.model_dump(mode="json"),
         "evidence_register": evidence,
