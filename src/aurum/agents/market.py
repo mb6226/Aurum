@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Protocol
 
 import pandas as pd
@@ -38,6 +39,47 @@ class InMemoryMarketDataProvider:
             return self._markets[market.upper()].copy()
         except KeyError as exc:
             raise ValueError(f"No market data registered for {market!r}") from exc
+
+
+class ParquetMarketDataProvider:
+    """Read one market's normalized candles from the pipeline's Parquet dataset."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+
+    def load(self, market: str) -> pd.DataFrame:
+        if not self.path.is_file():
+            raise FileNotFoundError(f"Market dataset not found: {self.path}")
+        frame = pd.read_parquet(self.path)
+        frame.columns = [str(column).strip().lower() for column in frame.columns]
+        if "symbol" not in frame.columns:
+            raise ValueError("Parquet market dataset must contain a symbol column")
+        selected = frame.loc[
+            frame["symbol"].astype(str).str.upper() == market.upper()
+        ].copy()
+        if selected.empty:
+            available = sorted(frame["symbol"].dropna().astype(str).str.upper().unique())
+            raise ValueError(
+                f"No candles found for {market.upper()}; available markets: {available}"
+            )
+        aliases = {
+            "timestamp": "date",
+            "timestamp_utc": "date",
+            "datetime": "date",
+            "time": "date",
+            "time_utc": "date",
+        }
+        for source, target in aliases.items():
+            if source in selected.columns and target not in selected.columns:
+                selected = selected.rename(columns={source: target})
+                break
+        date_column = "date" if "date" in selected.columns else "timestamp"
+        if date_column in selected.columns:
+            selected[date_column] = pd.to_datetime(
+                selected[date_column], utc=True, errors="coerce"
+            )
+            selected = selected.dropna(subset=[date_column]).sort_values(date_column)
+        return selected.reset_index(drop=True)
 
 
 class _MarketAgent:
