@@ -241,7 +241,10 @@ class VolatilityAgent(_QuantitativeAgent):
                     group,
                     "rolling_volatility",
                     f"window={self.window}; latest_return_std={value}",
-                    f"Trailing sample standard deviation over {self.window} returns; no annualization.",
+                    (
+                        f"Trailing sample standard deviation over {self.window} "
+                        "returns; no annualization."
+                    ),
                     str(symbol),
                 )
             )
@@ -288,7 +291,10 @@ class CorrelationAgent(_QuantitativeAgent):
                 returns,
                 "aligned_return_correlations",
                 f"minimum_overlap={self.minimum_overlap}; pairwise_correlations={pairs}",
-                "Pearson correlation on exact timestamp-aligned returns with minimum pairwise overlap.",
+                (
+                    "Pearson correlation on exact timestamp-aligned returns "
+                    "with minimum pairwise overlap."
+                ),
             )
         )
         return self._analysis(
@@ -363,8 +369,11 @@ class QuantResearchAgent(_QuantitativeAgent):
                 task,
                 returns,
                 "research_overview",
-                f"markets={stats['symbol'].tolist()}; observations={stats['observations'].to_dict()}; "
-                f"anomalies={int(anomaly['is_anomaly'].sum())}",
+                (
+                    f"markets={stats['symbol'].tolist()}; "
+                    f"observations={stats['observations'].to_dict()}; "
+                    f"anomalies={int(anomaly['is_anomaly'].sum())}"
+                ),
                 "Research overview combining descriptive statistics, trailing volatility, "
                 "and robust anomaly screening.",
             )
