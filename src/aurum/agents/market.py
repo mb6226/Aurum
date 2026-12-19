@@ -54,9 +54,7 @@ class ParquetMarketDataProvider:
         frame.columns = [str(column).strip().lower() for column in frame.columns]
         if "symbol" not in frame.columns:
             raise ValueError("Parquet market dataset must contain a symbol column")
-        selected = frame.loc[
-            frame["symbol"].astype(str).str.upper() == market.upper()
-        ].copy()
+        selected = frame.loc[frame["symbol"].astype(str).str.upper() == market.upper()].copy()
         if selected.empty:
             available = sorted(frame["symbol"].dropna().astype(str).str.upper().unique())
             raise ValueError(
@@ -75,9 +73,7 @@ class ParquetMarketDataProvider:
                 break
         date_column = "date" if "date" in selected.columns else "timestamp"
         if date_column in selected.columns:
-            selected[date_column] = pd.to_datetime(
-                selected[date_column], utc=True, errors="coerce"
-            )
+            selected[date_column] = pd.to_datetime(selected[date_column], utc=True, errors="coerce")
             selected = selected.dropna(subset=[date_column]).sort_values(date_column)
         return selected.reset_index(drop=True)
 
