@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from aurum.agents.context import MacroAgent, MacroProvider, NewsAgent, NewsProvider
 from aurum.agents.market import DataQualityAgent, MarketDataProvider, TechnicalAnalysisAgent
-from aurum.agents.runtime import ResearchAgent
 from aurum.agents.market_state import (
     MarketRegimeAgent,
     SentimentAgent,
     SentimentProvider,
 )
+from aurum.agents.runtime import ResearchAgent
 
 
 def build_phase_a_agents(
