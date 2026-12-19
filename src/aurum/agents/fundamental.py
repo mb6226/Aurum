@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from aurum.agents.contracts import (
     AgentAnalysis,
@@ -53,6 +53,14 @@ class FundamentalRecord(StrictModel):
     asset_classes: list[AssetClass] = Field(default_factory=list)
     markets: list[str] = Field(default_factory=list)
     url: str | None = None
+
+    @model_validator(mode="after")
+    def validate_applicability_and_timing(self) -> FundamentalRecord:
+        if not self.asset_classes and not self.markets:
+            raise ValueError("Fundamental observations must declare asset_classes or markets")
+        if self.available_at < self.observed_at:
+            raise ValueError("available_at cannot be earlier than observed_at")
+        return self
 
 
 class FundamentalProvider(Protocol):
