@@ -60,7 +60,7 @@ class ParquetMarketDataProvider:
             frame.columns = [str(column).strip().lower() for column in frame.columns]
             if "symbol" not in frame.columns:
                 raise ValueError("Parquet market dataset must contain a symbol column")
-            self._cached_frames[symbol] = frame
+            self._cached_frames = {symbol: frame}
         cached = self._cached_frames[symbol]
         selected = cached.loc[cached["symbol"].astype(str).str.upper() == symbol].copy()
         if selected.empty:
