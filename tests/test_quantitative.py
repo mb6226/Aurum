@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from aurum.quantitative.research import (
+from aurum.quantitative.availability import (\n    annotate_point_in_time_availability,\n    availability_quality_summary,\n)\nfrom aurum.quantitative.research import (
     ExperimentConfig,
     HypothesisRegistry,
     correlation_matrix,
@@ -196,3 +196,62 @@ def test_stationarity_diagnostics_reject_insufficient_or_constant_series() -> No
     constant = pd.DataFrame({"symbol": ["WTI"] * 60, "return_1": [0.0] * 60})
     with pytest.raises(ValueError, match="constant returns"):
         stationarity_diagnostics(constant)
+
+
+def test_historical_availability_is_unknown_without_source_evidence() -> None:
+    frame = pd.DataFrame(
+        {"date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC")}
+    )
+    annotated = annotate_point_in_time_availability(frame)
+    summary = availability_quality_summary(annotated)
+
+    assert annotated["available_at"].isna().all()
+    assert annotated["availability_basis"].eq("unknown").all()
+    assert not annotated["pit_eligible"].any()
+    assert summary["strict_pit_ready"] is False
+    assert summary["non_pit_rows"] == 2
+
+
+def test_source_availability_requires_explicit_semantics_to_be_pit_eligible() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC"),
+            "available_at": pd.date_range(
+                "2026-01-01T00:01:00Z", periods=2, freq="min", tz="UTC"
+            ),
+        }
+    )
+    unverified = annotate_point_in_time_availability(frame)
+    verified = annotate_point_in_time_availability(
+        frame,
+        source_availability_semantics="vendor publication timestamp documented in feed specification",
+    )
+
+    assert not unverified["pit_eligible"].any()
+    assert verified["pit_eligible"].all()
+    assert availability_quality_summary(verified)["strict_pit_ready"] is True
+
+
+def test_availability_rejects_bad_source_timestamps_and_missing_configured_field() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": [pd.Timestamp("2026-01-01T00:00:00Z")],
+            "available_at": [pd.Timestamp("2025-12-31T23:59:59Z")],
+        }
+    )
+    with pytest.raises(ValueError, match="before its timestamp"):
+        annotate_point_in_time_availability(
+            frame, source_availability_semantics="documented vendor timestamp"
+        )
+    with pytest.raises(ValueError, match="column.*absent"):
+        annotate_point_in_time_availability(
+            frame.drop(columns=["available_at"]),
+            source_availability_semantics="documented vendor timestamp",
+        )
+
+
+def test_quantitative_returns_reject_unverified_availability_metadata() -> None:
+    frame = sample_prices()
+    frame["pit_eligible"] = False
+    with pytest.raises(ValueError, match="not verified"):
+        prepare_point_in_time_returns(frame)
