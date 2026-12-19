@@ -49,34 +49,74 @@ class DetectedEvent(StrictModel):
 
 _EVENT_TERMS: dict[EventType, tuple[str, ...]] = {
     EventType.CENTRAL_BANK: (
-        "central bank", "interest rate", "policy rate", "rate decision",
-        "federal reserve", "ecb", "bank of england", "monetary policy",
+        "central bank",
+        "interest rate",
+        "policy rate",
+        "rate decision",
+        "federal reserve",
+        "ecb",
+        "bank of england",
+        "monetary policy",
     ),
     EventType.INFLATION: (
-        "inflation", "consumer price", "producer price", "cpi", "pce", "ppi",
+        "inflation",
+        "consumer price",
+        "producer price",
+        "cpi",
+        "pce",
+        "ppi",
     ),
     EventType.EMPLOYMENT: (
-        "employment", "payroll", "unemployment", "jobs report", "nonfarm",
+        "employment",
+        "payroll",
+        "unemployment",
+        "jobs report",
+        "nonfarm",
     ),
     EventType.GEOPOLITICAL: (
-        "sanction", "military", "conflict", "ceasefire", "geopolitical",
-        "border clash", "trade restriction",
+        "sanction",
+        "military",
+        "conflict",
+        "ceasefire",
+        "geopolitical",
+        "border clash",
+        "trade restriction",
     ),
     EventType.ENERGY_SUPPLY: (
-        "opec", "oil production", "crude inventory", "oil inventory",
-        "supply disruption", "pipeline", "production cut",
+        "opec",
+        "oil production",
+        "crude inventory",
+        "oil inventory",
+        "supply disruption",
+        "pipeline",
+        "production cut",
     ),
     EventType.REGULATORY: (
-        "regulation", "regulatory", "sec ", "lawsuit", "approval", "ban",
-        "legislation", "court ruling",
+        "regulation",
+        "regulatory",
+        "sec ",
+        "lawsuit",
+        "approval",
+        "ban",
+        "legislation",
+        "court ruling",
     ),
     EventType.CRYPTO_NETWORK: (
-        "bitcoin halving", "ethereum", "network upgrade", "protocol",
-        "blockchain", "crypto exchange", "wallet exploit",
+        "bitcoin halving",
+        "ethereum",
+        "network upgrade",
+        "protocol",
+        "blockchain",
+        "crypto exchange",
+        "wallet exploit",
     ),
     EventType.CORPORATE_EARNINGS: (
-        "earnings", "revenue", "quarterly results", "profit warning",
-        "profit forecast", "financial guidance",
+        "earnings",
+        "revenue",
+        "quarterly results",
+        "profit warning",
+        "profit forecast",
+        "financial guidance",
     ),
 }
 
@@ -119,7 +159,8 @@ class EventDetectionAgent:
             raise ValueError("Event Detection Agent requires task.market")
         records = self.provider.fetch(task.market)
         relevant = [
-            record for record in records
+            record
+            for record in records
             if not record.markets or task.market.upper() in {m.upper() for m in record.markets}
         ]
         events = [classify_news_event(record) for record in relevant]
@@ -172,9 +213,9 @@ class EventDetectionAgent:
             findings=findings,
             evidence=evidence,
             confidence=0.55 if events else 0.0,
-            limitations=[
-                "Deterministic keyword baseline; not an NLP event-understanding model."
-            ] if events else ["Provider returned no applicable news records."],
+            limitations=["Deterministic keyword baseline; not an NLP event-understanding model."]
+            if events
+            else ["Provider returned no applicable news records."],
             model_version="event-keyword-taxonomy-v1",
         )
 
