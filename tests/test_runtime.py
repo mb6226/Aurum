@@ -52,6 +52,15 @@ class FakeAgent:
         )
 
 
+def make_task() -> ResearchTask:
+    return ResearchTask(
+        task_id="runtime-task",
+        phase=ResearchPhase.INTELLIGENCE,
+        objective="Test multi-agent collaboration",
+        market="XAUUSD",
+    )
+
+
 def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
     store = AuditStore(tmp_path / "runtime.sqlite")
     runtime = ResearchRuntime(
@@ -61,15 +70,9 @@ def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
         ],
         store,
     )
-    task = ResearchTask(
-        task_id="runtime-task",
-        phase=ResearchPhase.INTELLIGENCE,
-        objective="Test multi-agent collaboration",
-        market="XAUUSD",
-    )
 
-    decision = asyncio.run(runtime.run(task))
-    artifacts = store.list_artifacts(task.task_id)
+    decision = asyncio.run(runtime.run(make_task()))
+    artifacts = store.list_artifacts("runtime-task")
 
     assert decision.requires_human_review is True
     assert decision.decision == "escalate_for_human_review"
@@ -80,6 +83,26 @@ def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
     assert all(
         item["reviewer_agent_id"] != item["target_agent_id"] for item in artifacts["reviews"]
     )
+
+
+def test_detailed_run_builds_report_from_the_same_agent_outputs(tmp_path) -> None:
+    runtime = ResearchRuntime(
+        [
+            FakeAgent("technical", Stance.BULLISH),
+            FakeAgent("macro", Stance.BEARISH),
+        ],
+        AuditStore(tmp_path / "detailed.sqlite"),
+    )
+
+    result = asyncio.run(runtime.run_detailed(make_task()))
+
+    assert len(result.analyses) == 2
+    assert len(result.reviews) == 2
+    assert result.report["report_status"] == "requires_human_review"
+    assert result.report["market"] == "XAUUSD"
+    assert "Evidence register" in result.markdown_report
+    assert "technical" in result.markdown_report
+    assert result.consensus.contested is True
 
 
 def test_runtime_rejects_duplicate_agent_ids(tmp_path) -> None:
