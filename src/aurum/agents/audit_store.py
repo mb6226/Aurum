@@ -153,7 +153,5 @@ class AuditStore:
             decision = connection.execute(
                 "SELECT payload FROM supervisor_decisions WHERE task_id = ?", (task_id,)
             ).fetchone()
-            result["supervisor_decisions"] = (
-                [json.loads(decision["payload"])] if decision else []
-            )
+            result["supervisor_decisions"] = [json.loads(decision["payload"])] if decision else []
         return result
