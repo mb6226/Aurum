@@ -6,7 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from aurum.quantitative.availability import (\n    annotate_point_in_time_availability,\n    availability_quality_summary,\n)\nfrom aurum.quantitative.research import (
+from aurum.quantitative.availability import (
+    annotate_point_in_time_availability,
+    availability_quality_summary,
+)
+from aurum.quantitative.research import (
     ExperimentConfig,
     HypothesisRegistry,
     correlation_matrix,
