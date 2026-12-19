@@ -100,7 +100,8 @@ class SentimentAgent:
                     stance=stance,
                     evidence_ids=[item.evidence_id for item in evidence],
                     caveats=[
-                        "Lexicon scoring misses context, sarcasm, negation, and domain-specific meaning."
+                        "Lexicon scoring misses context, sarcasm, negation, "
+                        "and domain-specific meaning."
                     ],
                 )
             ],
@@ -210,7 +211,8 @@ class MarketRegimeAgent:
             evidence=[evidence],
             confidence=0.6,
             limitations=[
-                "Volatility comparison is relative to this supplied sample, not a long-term benchmark."
+                "Volatility comparison is relative to this supplied sample, "
+                "not a long-term benchmark."
             ],
             model_version="deterministic-regime-v1",
         )
