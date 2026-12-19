@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -13,6 +14,7 @@ from aurum.quantitative.research import (
     detect_return_anomalies,
     prepare_point_in_time_returns,
     rolling_volatility,
+    stationarity_diagnostics,
 )
 
 
@@ -162,3 +164,36 @@ def test_experiment_config_rejects_naive_timestamps() -> None:
             data_snapshot_id="snapshot",
             code_version="test",
         )
+
+
+
+def test_adf_kpss_stationarity_diagnostics_return_both_test_results() -> None:
+    rng = np.random.default_rng(42)
+    returns = pd.DataFrame(
+        {
+            "symbol": ["DJ30"] * 500,
+            "return_1": rng.normal(0.0, 0.01, size=500),
+        }
+    )
+
+    result = stationarity_diagnostics(returns)
+
+    assert result.loc[0, "symbol"] == "DJ30"
+    assert result.loc[0, "observations"] == 500
+    assert 0.0 <= result.loc[0, "adf_p_value"] <= 1.0
+    assert 0.0 <= result.loc[0, "kpss_p_value"] <= 1.0
+    assert result.loc[0, "interpretation"] in {
+        "consistent_with_stationarity",
+        "consistent_with_nonstationarity",
+        "inconclusive_or_conflicting",
+    }
+
+
+def test_stationarity_diagnostics_reject_insufficient_or_constant_series() -> None:
+    short = pd.DataFrame({"symbol": ["EURUSD"] * 10, "return_1": range(10)})
+    with pytest.raises(ValueError, match="at least 50"):
+        stationarity_diagnostics(short)
+
+    constant = pd.DataFrame({"symbol": ["WTI"] * 60, "return_1": [0.0] * 60})
+    with pytest.raises(ValueError, match="constant returns"):
+        stationarity_diagnostics(constant)
