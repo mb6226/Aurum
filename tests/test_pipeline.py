@@ -167,3 +167,30 @@ def test_discover_tabular_sources_groups_all_six_markets(tmp_path, monkeypatch) 
 
     assert set(inventory) == EXPECTED_SYMBOLS
     assert all(len(paths) == 1 for paths in inventory.values())
+
+
+
+def test_market_integrity_summary_counts_duplicates_and_ohlc_violations() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                [
+                    "2026-01-01T00:00:00Z",
+                    "2026-01-01T00:00:00Z",
+                    "2026-01-01T00:01:00Z",
+                ],
+                utc=True,
+            ),
+            "open": [10.0, 10.0, 10.0],
+            "high": [11.0, 9.0, 11.0],
+            "low": [9.0, 9.5, 9.0],
+            "close": [10.5, 10.2, 10.5],
+            "volume": [1.0, 1.0, 1.0],
+        }
+    )
+
+    result = market_integrity_summary(frame)
+
+    assert result["duplicate_timestamp_rows"] == 1
+    assert result["invalid_ohlc_bounds"] == 1
+    assert result["missing_or_non_numeric_ohlcv_rows"] == 0
