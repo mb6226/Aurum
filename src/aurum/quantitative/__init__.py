@@ -8,7 +8,10 @@ from aurum.quantitative.agents import (
     TimeSeriesAgent,
     VolatilityAgent,
 )
-from aurum.quantitative.hypothesis import mean_return_hypothesis_tests
+from aurum.quantitative.hypothesis import (
+    mean_return_hac_tests,
+    mean_return_hypothesis_tests,
+)
 from aurum.quantitative.phase_b import build_phase_b_agents
 from aurum.quantitative.research import (
     ExperimentConfig,
@@ -38,6 +41,7 @@ __all__ = [
     "descriptive_statistics",
     "detect_return_anomalies",
     "prepare_point_in_time_returns",
+    "mean_return_hac_tests",
     "mean_return_hypothesis_tests",
     "rolling_volatility",
     "regime_conditioned_statistics",
