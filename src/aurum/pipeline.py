@@ -18,6 +18,7 @@ from aurum.agents.contracts import ResearchPhase, ResearchTask
 from aurum.agents.market import MarketDataProvider, ParquetMarketDataProvider
 from aurum.agents.phase_a import build_phase_a_agents
 from aurum.agents.runtime import ResearchRuntime
+from aurum.quantitative.snapshots import create_dataset_snapshot
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
@@ -262,6 +263,14 @@ def main() -> None:
         )
     parquet_path = PROCESSED_DIR / "market_data.parquet"
     analyzed.to_parquet(parquet_path, index=False)
+    snapshot_manifest = create_dataset_snapshot(
+        parquet_path,
+        PROCESSED_DIR / "snapshots",
+        row_count=len(analyzed),
+        symbols=summary["symbols"],
+        columns=list(analyzed.columns),
+    )
+    summary["dataset_snapshot"] = snapshot_manifest
     phase_a_reports = run_phase_a_reports(
         summary["symbols"],
         market_data=ParquetMarketDataProvider(parquet_path),
