@@ -15,11 +15,13 @@
 
 - [ ] Define asset, quote, candle, news, and macro data contracts.
 - [x] Add initial deterministic Data, Technical, News, Event Detection, Macro, Sentiment, Market Regime, and asset-aware Fundamental specialists with evidence-backed outputs.
+- [x] Add source-file inventory and memory-bounded, per-market M1 ingestion with six independent Parquet partitions.
 - [ ] Complete production market-data provider integration for all six M1 markets.
 - [ ] Complete production-grade Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
 - [x] Enable independent analysis, peer review, and Supervisor escalation for the eight initial Phase A specialists.
 - [x] Build provider interfaces and an initial Parquet market-data adapter for the pipeline dataset.
-- [ ] Add timestamp, currency, timezone, and data-quality validation.
+- [x] Add UTC timestamp normalization and initial per-market OHLCV, duplicate-timestamp, and potential-gap integrity summaries.
+- [ ] Complete currency/quote metadata, exchange calendars, and session-aware missing-bar validation.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
 - [ ] Implement integrated market overview and event/news summaries.
 - [ ] Add technical and macro analysis services.
