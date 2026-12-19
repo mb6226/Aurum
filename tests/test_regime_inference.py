@@ -12,9 +12,7 @@ def regime_frame() -> pd.DataFrame:
     count = 120
     timestamps = pd.date_range("2026-01-01", periods=count, freq="min", tz="UTC")
     regimes = np.array(["range"] * 60 + ["trend"] * 60)
-    returns = np.concatenate(
-        [rng.normal(0.0, 0.01, 60), rng.normal(0.004, 0.01, 60)]
-    )
+    returns = np.concatenate([rng.normal(0.0, 0.01, 60), rng.normal(0.004, 0.01, 60)])
     return pd.DataFrame(
         {
             "timestamp": timestamps,
@@ -49,8 +47,8 @@ def test_regime_mean_comparison_returns_hac_omnibus_and_pairwise_results() -> No
 
 def test_regime_mean_comparison_rejects_lookahead_and_small_regimes() -> None:
     frame = regime_frame()
-    frame.loc[0, "regime_available_at"] = (
-        frame.loc[0, "return_available_at"] + pd.Timedelta(seconds=1)
+    frame.loc[0, "regime_available_at"] = frame.loc[0, "return_available_at"] + pd.Timedelta(
+        seconds=1
     )
 
     with pytest.raises(ValueError, match="look-ahead"):
