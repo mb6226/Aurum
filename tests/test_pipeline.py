@@ -1,6 +1,14 @@
+import asyncio
+
 import pandas as pd
 
-from aurum.pipeline import EXPECTED_SYMBOLS, normalize_and_analyze, symbol_from_source
+from aurum.agents.market import InMemoryMarketDataProvider
+from aurum.pipeline import (
+    EXPECTED_SYMBOLS,
+    normalize_and_analyze,
+    run_phase_a_reports,
+    symbol_from_source,
+)
 
 
 def test_symbol_from_mega_paths() -> None:
@@ -45,3 +53,32 @@ def test_timestamp_utc_is_used_when_date_is_absent() -> None:
     analyzed, summary = normalize_and_analyze(frame)
     assert "date" in analyzed.columns
     assert summary["market_summaries"]["DJ30"]["rows"] == 2
+
+
+def test_pipeline_runs_eight_phase_a_agents_and_writes_a_report(tmp_path) -> None:
+    dates = pd.date_range("2026-01-01", periods=80, freq="min", tz="UTC")
+    close = pd.Series(range(100, 180), dtype=float)
+    candles = pd.DataFrame(
+        {
+            "date": dates,
+            "open": close - 0.2,
+            "high": close + 1,
+            "low": close - 1,
+            "close": close,
+            "volume": 10.0,
+        }
+    )
+    results = run_phase_a_reports(
+        ["DJ30"],
+        market_data=InMemoryMarketDataProvider({"DJ30": candles}),
+        report_dir=tmp_path / "phase_a",
+        audit_database=tmp_path / "audit.sqlite",
+    )
+
+    assert results["DJ30"]["specialists"] == "8"
+    assert results["DJ30"]["reviews"] == "56"
+    assert (tmp_path / "phase_a" / "dj30_phase_a.md").is_file()
+    assert (tmp_path / "phase_a" / "dj30_phase_a.json").is_file()
+    report_text = (tmp_path / "phase_a" / "dj30_phase_a.md").read_text(encoding="utf-8")
+    assert "Specialist findings" in report_text
+    assert "Provider returned no news records" in report_text
