@@ -10,7 +10,6 @@ from aurum.pipeline import (
     symbol_from_source,
 )
 
-
 def test_symbol_from_mega_paths() -> None:
     assert symbol_from_source("M1/DJ30_M1_2013.csv.gz") == "DJ30"
     assert symbol_from_source("M1/EURUSD_M1_2003.csv.gz") == "EURUSD"
@@ -21,10 +20,8 @@ def test_symbol_from_mega_paths() -> None:
     assert symbol_from_source("TraderSI/BTCUSD_M1/2012.csv.gz") == "BTCUSD"
     assert symbol_from_source("TraderSI/M1/DJ30_M1_2013.csv.gz") == "DJ30"
 
-
 def test_expected_six_markets_are_configured() -> None:
     assert EXPECTED_SYMBOLS == {"DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"}
-
 
 def test_indicators_are_calculated_per_symbol() -> None:
     frame = pd.DataFrame(
@@ -40,7 +37,6 @@ def test_indicators_are_calculated_per_symbol() -> None:
     assert summary["symbols"] == ["AAA", "BBB"]
     assert summary["market_summaries"]["AAA"]["rows"] == 6
 
-
 def test_timestamp_utc_is_used_when_date_is_absent() -> None:
     frame = pd.DataFrame(
         {
@@ -53,7 +49,6 @@ def test_timestamp_utc_is_used_when_date_is_absent() -> None:
     analyzed, summary = normalize_and_analyze(frame)
     assert "date" in analyzed.columns
     assert summary["market_summaries"]["DJ30"]["rows"] == 2
-
 
 def test_pipeline_runs_eight_phase_a_agents_and_writes_a_report(tmp_path) -> None:
     dates = pd.date_range("2026-01-01", periods=80, freq="min", tz="UTC")
@@ -83,7 +78,6 @@ def test_pipeline_runs_eight_phase_a_agents_and_writes_a_report(tmp_path) -> Non
     assert "Specialist findings" in report_text
     assert "Provider returned no news records" in report_text
 
-
 def test_normalized_legacy_m1_data_is_not_marked_point_in_time_ready() -> None:
     frame = pd.DataFrame(
         {
@@ -101,7 +95,6 @@ def test_normalized_legacy_m1_data_is_not_marked_point_in_time_ready() -> None:
     assert summary["point_in_time_availability"]["strict_pit_ready"] is False
     assert summary["point_in_time_availability"]["non_pit_rows"] == 3
 
-
 def test_normalization_reports_unrecognized_market_sources() -> None:
     frame = pd.DataFrame(
         {
@@ -115,8 +108,6 @@ def test_normalization_reports_unrecognized_market_sources() -> None:
 
     assert summary["unknown_symbol_rows"] == 2
     assert summary["unknown_source_files"] == ["M1/UNMAPPED_M1_2026.csv.gz"]
-
-
 
 def test_market_integrity_summary_separates_potential_gaps_from_proven_missing_bars() -> None:
     frame = pd.DataFrame(
@@ -144,7 +135,6 @@ def test_market_integrity_summary_separates_potential_gaps_from_proven_missing_b
     assert result["largest_interbar_interval_seconds"] == 240.0
     assert "potential gaps only" in result["gap_interpretation"]
 
-
 def test_discover_tabular_sources_groups_all_six_markets(tmp_path, monkeypatch) -> None:
     import aurum.pipeline as pipeline
 
@@ -167,8 +157,6 @@ def test_discover_tabular_sources_groups_all_six_markets(tmp_path, monkeypatch) 
 
     assert set(inventory) == EXPECTED_SYMBOLS
     assert all(len(paths) == 1 for paths in inventory.values())
-
-
 
 def test_market_integrity_summary_counts_duplicates_and_ohlc_violations() -> None:
     frame = pd.DataFrame(
