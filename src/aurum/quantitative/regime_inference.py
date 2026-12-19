@@ -75,8 +75,7 @@ def regime_mean_comparison_tests(
         insufficient = counts[counts < minimum_observations_per_regime]
         if not insufficient.empty:
             raise ValueError(
-                f"{symbol} has insufficient observations for regimes: "
-                f"{insufficient.to_dict()}"
+                f"{symbol} has insufficient observations for regimes: {insufficient.to_dict()}"
             )
 
         values = group["return_1"].to_numpy(dtype=float)
@@ -84,13 +83,10 @@ def regime_mean_comparison_tests(
             raise ValueError(f"Regime comparison is undefined for constant returns: {symbol}")
         labels = group["regime"].astype(str).to_numpy()
         design = np.column_stack(
-            [np.ones(len(labels))]
-            + [(labels == regime).astype(float) for regime in regimes[1:]]
+            [np.ones(len(labels))] + [(labels == regime).astype(float) for regime in regimes[1:]]
         )
         lags = (
-            max_lags
-            if max_lags is not None
-            else int(np.floor(4 * (len(values) / 100) ** (2 / 9)))
+            max_lags if max_lags is not None else int(np.floor(4 * (len(values) / 100) ** (2 / 9)))
         )
         if lags >= len(values):
             raise ValueError(f"max_lags must be smaller than observations for {symbol}")
@@ -108,8 +104,7 @@ def regime_mean_comparison_tests(
         tested_covariance = covariance[1:, 1:]
         try:
             statistic = float(
-                tested_coefficients
-                @ np.linalg.solve(tested_covariance, tested_coefficients)
+                tested_coefficients @ np.linalg.solve(tested_covariance, tested_coefficients)
             )
         except np.linalg.LinAlgError as exc:
             raise ValueError(f"HAC covariance is singular for {symbol}") from exc
