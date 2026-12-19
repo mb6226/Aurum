@@ -1,7 +1,5 @@
 """Deterministic summaries for peer review and multi-agent deliberation."""
 
-from __future__ import annotations
-
 from collections import Counter
 
 from aurum.agents.contracts import (
