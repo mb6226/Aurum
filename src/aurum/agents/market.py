@@ -193,7 +193,13 @@ class DataQualityAgent(_MarketAgent):
             ],
             evidence=[evidence],
             confidence=0.9 if passed else 0.4,
-            limitations=[] if passed else ["One or more deterministic data-quality checks failed."],
+            limitations=(
+                []
+                if passed
+                else [
+                    "OHLCV constraints, timestamp integrity, or volume validation failed."
+                ]
+            ),
         )
 
 
