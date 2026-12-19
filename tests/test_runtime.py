@@ -1,0 +1,98 @@
+"""Tests for the asynchronous multi-agent research runtime."""
+
+import asyncio
+from datetime import UTC, datetime
+
+from aurum.agents.audit_store import AuditStore
+from aurum.agents.contracts import (
+    AgentAnalysis,
+    EvidenceItem,
+    PeerReview,
+    ResearchPhase,
+    ResearchTask,
+    ReviewVerdict,
+    Stance,
+)
+from aurum.agents.runtime import ResearchRuntime
+
+
+class FakeAgent:
+    def __init__(self, agent_id: str, stance: Stance) -> None:
+        self.agent_id = agent_id
+        self.stance = stance
+
+    async def analyze(self, task: ResearchTask) -> AgentAnalysis:
+        return AgentAnalysis(
+            task_id=task.task_id,
+            agent_id=self.agent_id,
+            agent_name=self.agent_id,
+            phase=task.phase,
+            market=task.market,
+            stance=self.stance,
+            summary=f"{self.agent_id} independent analysis",
+            confidence=0.75,
+            evidence=[
+                EvidenceItem(
+                    evidence_id=f"evidence-{self.agent_id}",
+                    source="test-fixture",
+                    claim="Synthetic test evidence",
+                    observed_at=datetime(2026, 1, 1, tzinfo=UTC),
+                    available_at=datetime(2026, 1, 1, tzinfo=UTC),
+                )
+            ],
+        )
+
+    async def review(
+        self, task: ResearchTask, target: AgentAnalysis
+    ) -> PeerReview | None:
+        return PeerReview(
+            task_id=task.task_id,
+            reviewer_agent_id=self.agent_id,
+            target_agent_id=target.agent_id,
+            verdict=ReviewVerdict.CHALLENGE,
+            rationale="Independent synthetic review",
+        )
+
+
+def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
+    store = AuditStore(tmp_path / "runtime.sqlite")
+    runtime = ResearchRuntime(
+        [
+            FakeAgent("technical", Stance.BULLISH),
+            FakeAgent("macro", Stance.BEARISH),
+        ],
+        store,
+    )
+    task = ResearchTask(
+        task_id="runtime-task",
+        phase=ResearchPhase.INTELLIGENCE,
+        objective="Test multi-agent collaboration",
+        market="XAUUSD",
+    )
+
+    decision = asyncio.run(runtime.run(task))
+    artifacts = store.list_artifacts(task.task_id)
+
+    assert decision.requires_human_review is True
+    assert decision.decision == "escalate_for_human_review"
+    assert len(artifacts["analyses"]) == 2
+    assert len(artifacts["reviews"]) == 2
+    assert len(artifacts["debate_rounds"]) == 1
+    assert len(artifacts["supervisor_decisions"]) == 1
+    assert all(
+        item["reviewer_agent_id"] != item["target_agent_id"]
+        for item in artifacts["reviews"]
+    )
+
+
+def test_runtime_rejects_duplicate_agent_ids(tmp_path) -> None:
+    agents = [
+        FakeAgent("technical", Stance.BULLISH),
+        FakeAgent("technical", Stance.NEUTRAL),
+    ]
+    try:
+        ResearchRuntime(agents, AuditStore(tmp_path / "duplicates.sqlite"))
+    except ValueError as exc:
+        assert "unique" in str(exc)
+    else:
+        raise AssertionError("Duplicate agent IDs should be rejected")
