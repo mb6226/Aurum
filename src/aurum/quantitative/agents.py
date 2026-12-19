@@ -136,7 +136,8 @@ class _QuantitativeAgent:
                 "Quantitative finding contains unresolved evidence references."
                 if dangling
                 else (
-                    "Evidence references resolve; methodology remains subject to independent review."
+                    "Evidence references resolve; methodology remains subject to "
+                    "independent review."
                 )
             ),
             missing_evidence=dangling,
@@ -270,7 +271,8 @@ class CorrelationAgent(_QuantitativeAgent):
             + ("; ".join(pairs) if pairs else "no eligible market pairs"),
             evidence,
             caveats=[
-                "Correlation is sample-dependent and does not imply causation or stable diversification."
+                "Correlation is sample-dependent and does not imply causation "
+                "or stable diversification."
             ],
         )
 
@@ -305,7 +307,8 @@ class AnomalyDetectionAgent(_QuantitativeAgent):
         return self._analysis(
             task, "Robust return anomaly screen: " + "; ".join(details), evidence,
             caveats=[
-                "Flags are screening alerts; inspect source data and market events before interpretation."
+                "Flags are screening alerts; inspect source data and market "
+                "events before interpretation."
             ],
         )
 
