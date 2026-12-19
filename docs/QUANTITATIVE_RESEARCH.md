@@ -13,7 +13,7 @@ The prepare_point_in_time_returns(frame) function expects one row per market and
 | symbol | Market identifier |
 | close | Positive closing price |
 
-The function rejects missing or invalid required values, duplicate market/timestamp pairs, non-positive prices, and observations whose availability precedes their timestamp. It does not infer available_at from a candle timestamp. One-period returns carry the later availability time of the two prices used to calculate them.
+The function rejects missing or invalid required values, duplicate market/timestamp pairs, non-positive prices, and observations whose availability precedes their timestamp. It does not infer available_at from a candle timestamp. One-period returns carry the later availability time of the two prices used to calculate them. Experiment timestamps must be timezone-aware. For revised observations, pass an explicit as_of cutoff: records unavailable by that instant are excluded and the latest available revision per market/timestamp is selected. Without as_of, duplicate market/timestamp rows remain an error.
 
 ## Initial analytical functions
 
