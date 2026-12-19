@@ -108,11 +108,15 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             lambda values: values.rolling(50, min_periods=10).mean()
         )
         delta = grouped.diff()
-        gain = delta.clip(lower=0).groupby(frame["symbol"]).transform(
-            lambda values: values.rolling(14, min_periods=5).mean()
+        gain = (
+            delta.clip(lower=0)
+            .groupby(frame["symbol"])
+            .transform(lambda values: values.rolling(14, min_periods=5).mean())
         )
-        loss = (-delta.clip(upper=0)).groupby(frame["symbol"]).transform(
-            lambda values: values.rolling(14, min_periods=5).mean()
+        loss = (
+            (-delta.clip(upper=0))
+            .groupby(frame["symbol"])
+            .transform(lambda values: values.rolling(14, min_periods=5).mean())
         )
         rs = gain / loss.replace(0, float("nan"))
         rsi = 100 - (100 / (1 + rs))
@@ -133,9 +137,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             "last_date": market["date"].max().isoformat() if "date" in market else None,
             "source_files": sorted(market["source_file"].dropna().astype(str).unique().tolist()),
             "latest_close": (
-                float(latest["close"])
-                if "close" in market and pd.notna(latest["close"])
-                else None
+                float(latest["close"]) if "close" in market and pd.notna(latest["close"]) else None
             ),
             "latest_rsi_14": (
                 float(latest["rsi_14"])
@@ -152,7 +154,8 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "market_summaries": market_summaries,
         "columns": list(frame.columns),
         "sources": sorted(frame["source_file"].dropna().astype(str).unique().tolist())
-        if "source_file" in frame else [],
+        if "source_file" in frame
+        else [],
     }
     return frame, summary
 
@@ -189,8 +192,15 @@ def main() -> None:
             f"{market['last_date'] or 'N/A'} | {market['latest_close'] or 'N/A'} | "
             f"{market['latest_rsi_14'] if market['latest_rsi_14'] is not None else 'N/A'} |"
         )
-    lines.extend(["", "## Data sources", *[f"- {source}" for source in summary["sources"]], "",
-        "> Research output only; not investment advice or a trading signal."])
+    lines.extend(
+        [
+            "",
+            "## Data sources",
+            *[f"- {source}" for source in summary["sources"]],
+            "",
+            "> Research output only; not investment advice or a trading signal.",
+        ]
+    )
     (REPORT_DIR / "daily_report.md").write_text("\n".join(lines), encoding="utf-8")
     LOG.info("Pipeline complete: %s", summary)
 
