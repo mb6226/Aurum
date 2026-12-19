@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from aurum.agents.audit_store import AuditStore
-from aurum.agents.contracts import ResearchPhase, ResearchTask
+from aurum.agents.contracts import ResearchPhase, ResearchTask, ReviewVerdict
 from aurum.agents.market import InMemoryMarketDataProvider
 from aurum.agents.runtime import ResearchRuntime
 from aurum.quantitative.phase_b import build_phase_b_agents
@@ -74,6 +74,8 @@ async def test_phase_b_agents_execute_peer_review_and_audit(tmp_path) -> None:
     assert result.report["task"]["task_id"] == task.task_id
     assert result.markdown_report
     assert all(review.reviewer_agent_id != review.target_agent_id for review in result.reviews)
+    assert any(review.verdict == ReviewVerdict.CHALLENGE for review in result.reviews)
+    assert any(review.concerns for review in result.reviews)
 
 
 @pytest.mark.asyncio
