@@ -34,8 +34,8 @@ def test_regime_conditioned_statistics_summarize_each_market_regime() -> None:
 
 def test_regime_conditioned_statistics_reject_lookahead_labels() -> None:
     frame = sample_regime_returns()
-    frame.loc[0, "regime_available_at"] = (
-        frame.loc[0, "return_available_at"] + pd.Timedelta(seconds=1)
+    frame.loc[0, "regime_available_at"] = frame.loc[0, "return_available_at"] + pd.Timedelta(
+        seconds=1
     )
 
     with pytest.raises(ValueError, match="look-ahead"):
