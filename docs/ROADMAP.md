@@ -14,10 +14,10 @@
 **Goal:** produce reliable, source-aware market briefings.
 
 - [ ] Define asset, quote, candle, news, and macro data contracts.
-- [x] Add initial deterministic Data, Technical, News, Macro, Sentiment, and Market Regime specialists with evidence-backed outputs.
+- [x] Add initial deterministic Data, Technical, News, Macro, Sentiment, Market Regime, and asset-aware Fundamental specialists with evidence-backed outputs.
 - [ ] Complete production market-data provider integration for all six M1 markets.
 - [ ] Complete production-grade Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
-- [ ] Enable independent analysis, peer review, rebuttal, and Supervisor escalation for Phase A tasks.
+- [x] Enable independent analysis, peer review, and Supervisor escalation for the seven initial Phase A specialists.
 - [x] Build provider interfaces and an initial Parquet market-data adapter for the pipeline dataset.
 - [ ] Add timestamp, currency, timezone, and data-quality validation.
 - [ ] Implement market overview and event/news summaries.
