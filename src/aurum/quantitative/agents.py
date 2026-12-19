@@ -11,6 +11,7 @@ from aurum.agents.contracts import (
     AgentFinding,
     EvidenceItem,
     PeerReview,
+    Rebuttal,
     ResearchPhase,
     ResearchTask,
     ReviewVerdict,
@@ -122,6 +123,36 @@ class _QuantitativeAgent:
             model_version="deterministic-quant-v1",
         )
 
+    async def rebut(
+        self,
+        task: ResearchTask,
+        review: PeerReview,
+        target: AgentAnalysis,
+    ) -> Rebuttal | None:
+        """Return a bounded, auditable response without fabricating new evidence."""
+        if review.target_agent_id != self.agent_id or target.agent_id != self.agent_id:
+            return None
+        if review.verdict == ReviewVerdict.ACCEPT:
+            return None
+
+        concerns = list(review.concerns)
+        missing = list(review.missing_evidence)
+        unresolved = concerns + [f"Missing evidence requested: {item}" for item in missing]
+        if not unresolved:
+            unresolved = [review.rationale]
+        return Rebuttal(
+            task_id=task.task_id,
+            agent_id=self.agent_id,
+            review_agent_id=review.reviewer_agent_id,
+            response=(
+                "The challenge is recorded. This deterministic specialist does not "
+                "claim that its current calculation resolves the methodological concern; "
+                "no unsupported counter-evidence has been added."
+            ),
+            accepted_concerns=concerns,
+            unresolved_concerns=unresolved,
+        )
+
     async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview:
         valid = {item.evidence_id for item in target.evidence}
         dangling = sorted(
@@ -146,7 +177,8 @@ class _QuantitativeAgent:
             ),
             "volatility": (
                 "annualiz",
-                "Check whether volatility scaling, window choice, and clustering limitations are explicit.",
+                "Check whether volatility scaling, window choice, and clustering "
+                "limitations are explicit.",
             ),
             "correlation": (
                 "rolling",
@@ -154,11 +186,13 @@ class _QuantitativeAgent:
             ),
             "anomaly_detection": (
                 "source",
-                "Check whether flagged observations are validated against source quality and event context.",
+                "Check whether flagged observations are validated against source quality "
+                "and event context.",
             ),
             "quant_research": (
                 "out-of-sample",
-                "Check whether predictive claims are separated from descriptive evidence and out-of-sample validation.",
+                "Check whether predictive claims are separated from descriptive evidence "
+                "and out-of-sample validation.",
             ),
         }
         token, concern = review_lenses[self.agent_id]
