@@ -2,6 +2,12 @@ name: Aurum Data Pipeline
 
 on:
   workflow_dispatch:
+    inputs:
+      mega_folder_url:
+        description: "Public MEGA folder link to inventory (URL includes decryption key)"
+        required: true
+        type: string
+        default: "https://mega.nz/folder/3zxSzQSC#Xkvn3xbnmjNNrPRTwZykLA"
   schedule:
     - cron: "25 5 * * 1-5"
   push:
@@ -19,12 +25,13 @@ concurrency:
 
 jobs:
   ingest-analyze-report:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
       MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
       MEGA_REMOTE_PATH: ${{ vars.MEGA_REMOTE_PATH }}
+      MEGA_PUBLIC_FOLDER_URL: ${{ inputs.mega_folder_url }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -52,10 +59,40 @@ jobs:
           EOF
           chmod 600 "$HOME/.config/rclone/rclone.conf"
 
-      - name: Download source data from MEGA
+      - name: Download source data from MEGA account folder
         run: |
           mkdir -p data/raw
           rclone copy "mega:$MEGA_REMOTE_PATH" data/raw --create-empty-src-dirs --transfers 4 --checkers 8 --retries 3 --log-level INFO
+
+      - name: Install MEGAcmd for shared-folder inventory
+        shell: bash
+        run: |
+          curl -fsSL https://mega.nz/linux/repo/xUbuntu_24.04/Release.key \
+            | sudo gpg --dearmor -o /usr/share/keyrings/megacmd.gpg
+          echo "deb [signed-by=/usr/share/keyrings/megacmd.gpg] https://mega.nz/linux/repo/xUbuntu_24.04/ ./" \
+            | sudo tee /etc/apt/sources.list.d/megacmd.list
+          sudo apt-get update
+          sudo apt-get install -y megacmd
+
+      - name: Inventory every file in the supplied public MEGA folder
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          test -n "$MEGA_PUBLIC_FOLDER_URL" || (echo "::error::Missing public MEGA folder URL" && exit 1)
+          mega-login "$MEGA_PUBLIC_FOLDER_URL"
+          mega-ls -R -l / | tee mega-file-inventory.txt
+          echo
+          echo "File/folder inventory lines: $(wc -l < mega-file-inventory.txt)"
+          echo "Inventory saved as mega-file-inventory.txt"
+
+      - name: Upload complete MEGA inventory
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mega-folder-file-inventory-${{ github.run_number }}
+          path: mega-file-inventory.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Set up Python
         uses: actions/setup-python@v5
