@@ -199,7 +199,6 @@ def detect_return_anomalies(
     return result
 
 
-
 def regime_conditioned_statistics(
     returns: pd.DataFrame,
     *,
@@ -209,8 +208,12 @@ def regime_conditioned_statistics(
     if minimum_observations < 2:
         raise ValueError("minimum_observations must be at least 2")
     required = {
-        "timestamp", "symbol", "return_1", "return_available_at",
-        "regime", "regime_available_at",
+        "timestamp",
+        "symbol",
+        "return_1",
+        "return_available_at",
+        "regime",
+        "regime_available_at",
     }
     missing = sorted(required - set(returns.columns))
     if missing:
