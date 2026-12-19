@@ -54,7 +54,12 @@ def load_tabular_files() -> pd.DataFrame:
             relative_source = str(path.relative_to(RAW_DIR))
             frame["source_file"] = relative_source
             frame["symbol"] = symbol_from_source(relative_source)
-            LOG.info("Loaded %s: %s rows, columns=%s", relative_source, len(frame), list(frame.columns))
+            LOG.info(
+                "Loaded %s: %s rows, columns=%s",
+                relative_source,
+                len(frame),
+                list(frame.columns),
+            )
             frames.append(frame)
         except Exception:
             LOG.exception("Could not read %s", path)
@@ -99,7 +104,9 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         grouped = frame.groupby("symbol", sort=False)["close"]
         frame["return_1"] = grouped.pct_change()
         frame["sma_20"] = grouped.transform(lambda values: values.rolling(20, min_periods=5).mean())
-        frame["sma_50"] = grouped.transform(lambda values: values.rolling(50, min_periods=10).mean())
+        frame["sma_50"] = grouped.transform(
+            lambda values: values.rolling(50, min_periods=10).mean()
+        )
         delta = grouped.diff()
         gain = delta.clip(lower=0).groupby(frame["symbol"]).transform(
             lambda values: values.rolling(14, min_periods=5).mean()
@@ -107,8 +114,11 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         loss = (-delta.clip(upper=0)).groupby(frame["symbol"]).transform(
             lambda values: values.rolling(14, min_periods=5).mean()
         )
-        rs = gain / loss.replace(0, pd.NA)
-        frame["rsi_14"] = 100 - (100 / (1 + rs))
+        rs = gain / loss.replace(0, float("nan"))
+        rsi = 100 - (100 / (1 + rs))
+        rsi = rsi.mask((loss == 0) & (gain > 0), 100.0)
+        rsi = rsi.mask((loss == 0) & (gain == 0), 50.0)
+        frame["rsi_14"] = rsi
         frame["volatility_20"] = frame.groupby("symbol", sort=False)["return_1"].transform(
             lambda values: values.rolling(20, min_periods=5).std()
         )
@@ -122,8 +132,16 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             "first_date": market["date"].min().isoformat() if "date" in market else None,
             "last_date": market["date"].max().isoformat() if "date" in market else None,
             "source_files": sorted(market["source_file"].dropna().astype(str).unique().tolist()),
-            "latest_close": float(latest["close"]) if "close" in market and pd.notna(latest["close"]) else None,
-            "latest_rsi_14": float(latest["rsi_14"]) if "rsi_14" in market and pd.notna(latest["rsi_14"]) else None,
+            "latest_close": (
+                float(latest["close"])
+                if "close" in market and pd.notna(latest["close"])
+                else None
+            ),
+            "latest_rsi_14": (
+                float(latest["rsi_14"])
+                if "rsi_14" in market and pd.notna(latest["rsi_14"])
+                else None
+            ),
         }
     symbols_found = sorted(frame["symbol"].dropna().astype(str).unique().tolist())
     summary = {
