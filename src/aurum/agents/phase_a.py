@@ -1,8 +1,9 @@
-"""Composition root for the seven initial Phase A market-intelligence specialists."""
+"""Composition root for the eight initial Phase A market-intelligence specialists."""
 
 from __future__ import annotations
 
 from aurum.agents.context import MacroAgent, MacroProvider, NewsAgent, NewsProvider
+from aurum.agents.events import EventDetectionAgent
 from aurum.agents.fundamental import FundamentalAgent, FundamentalProvider, FundamentalRecord
 from aurum.agents.market import DataQualityAgent, MarketDataProvider, TechnicalAnalysisAgent
 from aurum.agents.market_state import (
@@ -25,7 +26,7 @@ def build_phase_a_agents(
     sentiment: SentimentProvider,
     fundamental: FundamentalProvider | None = None,
 ) -> list[ResearchAgent]:
-    """Build seven independent Phase A specialists using injected read-only providers.
+    """Build eight independent Phase A specialists using injected read-only providers.
 
     Providers are deliberately injected: this composition layer does not hide API
     credentials, choose vendors, or silently substitute fabricated data.
@@ -33,6 +34,7 @@ def build_phase_a_agents(
     return [
         DataQualityAgent(market_data),
         NewsAgent(news),
+        EventDetectionAgent(news),
         MacroAgent(macro),
         TechnicalAnalysisAgent(market_data),
         SentimentAgent(sentiment),
