@@ -1,10 +1,10 @@
 # Aurum Development Roadmap
 
-## Phase A — Financial Market Intelligence
+## Foundation — Multi-Agent Collaboration\n\n- [x] Define the complete Phase A/B/C specialist role catalog.\n- [x] Add typed research, evidence, analysis, peer-review, rebuttal, and supervisor-decision contracts.\n- [x] Add a deterministic consensus summary that preserves dissent and blocking reviews.\n- [ ] Add persistent audit storage for agent runs, evidence, reviews, and debate rounds.\n- [ ] Add model/provider adapters and bounded LangGraph orchestration.\n\n## Phase A — Financial Market Intelligence
 
 **Goal:** produce reliable, source-aware market briefings.
 
-- [ ] Define asset, quote, candle, news, and macro data contracts.
+- [ ] Define asset, quote, candle, news, and macro data contracts.\n- [ ] Implement Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.\n- [ ] Enable independent analysis, peer review, rebuttal, and Supervisor escalation for Phase A tasks.
 - [ ] Build provider interfaces and one initial market-data adapter.
 - [ ] Add timestamp, currency, timezone, and data-quality validation.
 - [ ] Implement market overview and event/news summaries.
@@ -18,7 +18,7 @@
 
 **Goal:** turn observations into testable quantitative research.
 
-- [ ] Build point-in-time research datasets.
+- [ ] Build point-in-time research datasets.\n- [ ] Enable statistical/model peer review and reproducible debate for quantitative experiments.
 - [ ] Add a hypothesis registry and experiment configuration.
 - [ ] Implement descriptive statistics, correlation, and volatility analysis.
 - [ ] Add market-regime and anomaly research.
@@ -32,7 +32,7 @@
 
 **Goal:** synthesize intelligence and quantitative evidence into decision support.
 
-- [ ] Build investment-thesis and scenario schemas.
+- [ ] Build investment-thesis and scenario schemas.\n- [ ] Enable Chief Investment Agent and Investment Committee workflows with independent Risk Manager review.
 - [ ] Add specialist research agents with explicit tool permissions.
 - [ ] Add portfolio exposure and risk analysis.
 - [ ] Introduce an independent risk engine and policy constraints.
