@@ -1,1 +1,37 @@
-"""Quantitative research engines and experiment primitives."""
+"""Quantitative research engines, experiment primitives, and Phase B agents."""
+
+from aurum.quantitative.agents import (
+    AnomalyDetectionAgent,
+    CorrelationAgent,
+    QuantResearchAgent,
+    StatisticalAnalysisAgent,
+    TimeSeriesAgent,
+    VolatilityAgent,
+)
+from aurum.quantitative.phase_b import build_phase_b_agents
+from aurum.quantitative.research import (
+    ExperimentConfig,
+    HypothesisRegistry,
+    correlation_matrix,
+    descriptive_statistics,
+    detect_return_anomalies,
+    prepare_point_in_time_returns,
+    rolling_volatility,
+)
+
+__all__ = [
+    "AnomalyDetectionAgent",
+    "CorrelationAgent",
+    "ExperimentConfig",
+    "HypothesisRegistry",
+    "QuantResearchAgent",
+    "StatisticalAnalysisAgent",
+    "TimeSeriesAgent",
+    "VolatilityAgent",
+    "build_phase_b_agents",
+    "correlation_matrix",
+    "descriptive_statistics",
+    "detect_return_anomalies",
+    "prepare_point_in_time_returns",
+    "rolling_volatility",
+]
