@@ -88,6 +88,7 @@ def test_phase_a_factory_registers_all_six_specialists() -> None:
         "technical",
         "sentiment",
         "market_regime",
+        "fundamental",
     ]
 
 
@@ -123,8 +124,8 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
     artifacts = store.list_artifacts(task.task_id)
 
     assert decision.task_id == task.task_id
-    assert len(artifacts["analyses"]) == 6
-    assert len(artifacts["reviews"]) == 30
+    assert len(artifacts["analyses"]) == 7
+    assert len(artifacts["reviews"]) == 42
     assert len(artifacts["debate_rounds"]) == 1
     assert len(artifacts["supervisor_decisions"]) == 1
     assert {item["agent_id"] for item in artifacts["analyses"]} == {
@@ -134,6 +135,7 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
         "technical",
         "sentiment",
         "market_regime",
+        "fundamental",
     }
     assert all(
         review["reviewer_agent_id"] != review["target_agent_id"] for review in artifacts["reviews"]
