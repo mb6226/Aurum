@@ -65,7 +65,6 @@ def build_research_report(
         ),
         "limitations": sorted(
             {limitation for analysis in analyses for limitation in analysis.limitations}
-            }
         ),
         "disclaimer": (
             "Research and decision-support output only. Not a trading signal or "
