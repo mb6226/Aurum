@@ -84,9 +84,8 @@ def prepare_point_in_time_returns(
         data = data.loc[data["available_at"] <= cutoff].copy()
         if data.duplicated(["symbol", "timestamp", "available_at"]).any():
             raise ValueError("Duplicate symbol/timestamp/version observations are not permitted")
-        data = (
-            data.sort_values(["symbol", "timestamp", "available_at"])
-            .drop_duplicates(["symbol", "timestamp"], keep="last")
+        data = data.sort_values(["symbol", "timestamp", "available_at"]).drop_duplicates(
+            ["symbol", "timestamp"], keep="last"
         )
     elif data.duplicated(["symbol", "timestamp"]).any():
         raise ValueError("Duplicate symbol/timestamp observations are not permitted")
