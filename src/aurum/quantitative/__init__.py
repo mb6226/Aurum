@@ -9,6 +9,7 @@ from aurum.quantitative.agents import (
     VolatilityAgent,
 )
 from aurum.quantitative.phase_b import build_phase_b_agents
+from aurum.quantitative.snapshots import create_dataset_snapshot
 from aurum.quantitative.research import (
     ExperimentConfig,
     HypothesisRegistry,
@@ -29,6 +30,7 @@ __all__ = [
     "TimeSeriesAgent",
     "VolatilityAgent",
     "build_phase_b_agents",
+    "create_dataset_snapshot",
     "correlation_matrix",
     "descriptive_statistics",
     "detect_return_anomalies",
