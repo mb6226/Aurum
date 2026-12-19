@@ -167,12 +167,19 @@ def market_integrity_summary(frame: pd.DataFrame) -> dict[str, Any]:
         ),
     }
     if not missing_columns:
-        numeric = frame[required].apply(pd.to_numeric, errors="coerce")
-        result["missing_or_non_numeric_ohlcv_rows"] = int(numeric.isna().any(axis=1).sum())
+        numeric = {column: pd.to_numeric(frame[column], errors="coerce") for column in required}
+        invalid_mask = numeric["open"].isna()
+        for column in required[1:]:
+            invalid_mask |= numeric[column].isna()
+        result["missing_or_non_numeric_ohlcv_rows"] = int(invalid_mask.sum())
         result["invalid_ohlc_bounds"] = int(
             (
-                (numeric["high"] < numeric[["open", "close", "low"]].max(axis=1))
-                | (numeric["low"] > numeric[["open", "close", "high"]].min(axis=1))
+                (numeric["high"] < numeric["open"])
+                | (numeric["high"] < numeric["close"])
+                | (numeric["high"] < numeric["low"])
+                | (numeric["low"] > numeric["open"])
+                | (numeric["low"] > numeric["close"])
+                | (numeric["low"] > numeric["high"])
             ).sum()
         )
         result["nonpositive_close_rows"] = int((numeric["close"] <= 0).sum())
