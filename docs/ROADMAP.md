@@ -1,0 +1,50 @@
+# Aurum Development Roadmap
+
+## Phase A — Financial Market Intelligence
+
+**Goal:** produce reliable, source-aware market briefings.
+
+- [ ] Define asset, quote, candle, news, and macro data contracts.
+- [ ] Build provider interfaces and one initial market-data adapter.
+- [ ] Add timestamp, currency, timezone, and data-quality validation.
+- [ ] Implement market overview and event/news summaries.
+- [ ] Add technical and macro analysis services.
+- [ ] Generate daily and weekly research reports.
+- [ ] Track source provenance and report generation metadata.
+
+**Exit criteria:** repeatable reports with traceable sources, explicit data freshness, and tested calculations.
+
+## Phase B — Quantitative Market Analyst
+
+**Goal:** turn observations into testable quantitative research.
+
+- [ ] Build point-in-time research datasets.
+- [ ] Add a hypothesis registry and experiment configuration.
+- [ ] Implement descriptive statistics, correlation, and volatility analysis.
+- [ ] Add market-regime and anomaly research.
+- [ ] Build a backtesting engine with realistic costs and execution assumptions.
+- [ ] Add walk-forward validation and benchmark comparisons.
+- [ ] Track experiment results and model versions.
+
+**Exit criteria:** hypotheses can be tested reproducibly without look-ahead bias or data leakage.
+
+## Phase C — Autonomous Investment Research
+
+**Goal:** synthesize intelligence and quantitative evidence into decision support.
+
+- [ ] Build investment-thesis and scenario schemas.
+- [ ] Add specialist research agents with explicit tool permissions.
+- [ ] Add portfolio exposure and risk analysis.
+- [ ] Introduce an independent risk engine and policy constraints.
+- [ ] Preserve supporting and contradicting evidence.
+- [ ] Add human review and approval workflows.
+- [ ] Evaluate research quality and calibration over time.
+
+**Exit criteria:** transparent, auditable research recommendations with uncertainty, counterarguments, and independent risk checks.
+
+## Non-goals for the initial releases
+
+- Live order execution.
+- Unsupervised autonomous allocation of real capital.
+- Treating LLM confidence as a calibrated probability.
+- Publishing recommendations without data provenance and risk context.
