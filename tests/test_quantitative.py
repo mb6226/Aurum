@@ -71,9 +71,7 @@ def test_quantitative_statistics_correlation_and_volatility() -> None:
 
 def test_anomaly_detection_uses_trailing_observations_only() -> None:
     frame = sample_prices()
-    frame.loc[frame["symbol"] == "AAA", "close"] = [
-        100.0 + index * 0.1 for index in range(100)
-    ]
+    frame.loc[frame["symbol"] == "AAA", "close"] = [100.0 + index * 0.1 for index in range(100)]
     frame.loc[frame["symbol"] == "AAA", "close"] = frame.loc[
         frame["symbol"] == "AAA", "close"
     ].astype(float)
