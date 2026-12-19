@@ -51,10 +51,12 @@ async def test_phase_b_factory_builds_six_independent_quant_agents() -> None:
 
 @pytest.mark.asyncio
 async def test_phase_b_agents_execute_peer_review_and_audit(tmp_path) -> None:
-    provider = InMemoryMarketDataProvider({
-        "DJ30": pit_market(1),
-        "XAUUSD": pit_market(2),
-    })
+    provider = InMemoryMarketDataProvider(
+        {
+            "DJ30": pit_market(1),
+            "XAUUSD": pit_market(2),
+        }
+    )
     agents = build_phase_b_agents(provider, ("DJ30", "XAUUSD"))
     runtime = ResearchRuntime(agents, AuditStore(tmp_path / "phase-b.sqlite"))
     task = ResearchTask(
