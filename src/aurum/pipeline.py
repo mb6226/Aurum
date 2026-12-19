@@ -102,7 +102,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         frame = frame.dropna(subset=["close"]).copy()
         frame = frame.sort_values(["symbol", "date"] if "date" in frame else ["symbol"])
         grouped = frame.groupby("symbol", sort=False)["close"]
-        frame["return_1"] = grouped.pct_change()
+        frame["return_1"] = grouped.pct_change(fill_method=None)
         frame["sma_20"] = grouped.transform(lambda values: values.rolling(20, min_periods=5).mean())
         frame["sma_50"] = grouped.transform(
             lambda values: values.rolling(50, min_periods=10).mean()
