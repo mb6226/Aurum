@@ -42,9 +42,7 @@ class FakeAgent:
             ],
         )
 
-    async def review(
-        self, task: ResearchTask, target: AgentAnalysis
-    ) -> PeerReview | None:
+    async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview | None:
         return PeerReview(
             task_id=task.task_id,
             reviewer_agent_id=self.agent_id,
@@ -80,8 +78,7 @@ def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
     assert len(artifacts["debate_rounds"]) == 1
     assert len(artifacts["supervisor_decisions"]) == 1
     assert all(
-        item["reviewer_agent_id"] != item["target_agent_id"]
-        for item in artifacts["reviews"]
+        item["reviewer_agent_id"] != item["target_agent_id"] for item in artifacts["reviews"]
     )
 
 
