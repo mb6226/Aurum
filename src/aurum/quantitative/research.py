@@ -70,7 +70,7 @@ def prepare_point_in_time_returns(
     data["timestamp"] = pd.to_datetime(data["timestamp"], utc=True, errors="coerce")
     data["available_at"] = pd.to_datetime(data["available_at"], utc=True, errors="coerce")
     data["close"] = pd.to_numeric(data["close"], errors="coerce")
-    if data[list(required)].isna().any().any():
+    if "pit_eligible" in data.columns and not data["pit_eligible"].fillna(False).all():\n        raise ValueError("Point-in-time dataset contains availability timestamps that are not verified")\n    if data[list(required)].isna().any().any():
         raise ValueError("Point-in-time dataset contains invalid required values")
     if (data["close"] <= 0).any():
         raise ValueError("Close prices must be positive")
