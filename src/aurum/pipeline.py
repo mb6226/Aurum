@@ -19,7 +19,11 @@ from aurum.agents.contracts import ResearchPhase, ResearchTask
 from aurum.agents.market import MarketDataProvider, ParquetMarketDataProvider
 from aurum.agents.phase_a import build_phase_a_agents
 from aurum.agents.runtime import ResearchRuntime
-from aurum.quantitative.availability import (\n    annotate_point_in_time_availability,\n    availability_quality_summary,\n)\nfrom aurum.quantitative.snapshots import create_dataset_snapshot
+from aurum.quantitative.availability import (
+    annotate_point_in_time_availability,
+    availability_quality_summary,
+)
+from aurum.quantitative.snapshots import create_dataset_snapshot
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
@@ -184,7 +188,10 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "symbols": symbols_found,
         "missing_expected_symbols": sorted(EXPECTED_SYMBOLS - set(symbols_found)),
         "market_summaries": market_summaries,
-        "columns": list(frame.columns),\n        "point_in_time_availability": availability_quality_summary(frame)\n        if {"availability_basis", "pit_eligible"}.issubset(frame.columns)\n        else None,
+        "columns": list(frame.columns),
+        "point_in_time_availability": availability_quality_summary(frame)
+        if {"availability_basis", "pit_eligible"}.issubset(frame.columns)
+        else None,
         "sources": sorted(frame["source_file"].dropna().astype(str).unique().tolist())
         if "source_file" in frame
         else [],
