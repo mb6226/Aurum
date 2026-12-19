@@ -59,12 +59,7 @@ class _EvidenceAgent:
     async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview:
         known = {item.evidence_id for item in target.evidence}
         dangling = sorted(
-            {
-                ref
-                for finding in target.findings
-                for ref in finding.evidence_ids
-                if ref not in known
-            }
+            {ref for finding in target.findings for ref in finding.evidence_ids if ref not in known}
         )
         return PeerReview(
             task_id=task.task_id,
@@ -151,10 +146,7 @@ class MacroAgent(_EvidenceAgent):
             EvidenceItem(
                 evidence_id=f"macro:{record.observation_id}",
                 source=record.source,
-                claim=(
-                    f"{record.series}={record.value} {record.unit} "
-                    f"for period {record.period}"
-                ),
+                claim=(f"{record.series}={record.value} {record.unit} for period {record.period}"),
                 observed_at=record.observed_at,
                 available_at=record.available_at,
                 data_ref=f"macro-series:{record.series}",
@@ -182,8 +174,7 @@ class MacroAgent(_EvidenceAgent):
                     stance=stance,
                     evidence_ids=[item.evidence_id for item in evidence],
                     caveats=[
-                        "Cross-series interpretation requires units, release timing, "
-                        "and context."
+                        "Cross-series interpretation requires units, release timing, and context."
                     ],
                 )
             ],
