@@ -23,8 +23,8 @@ def symbol_from_source(source_file: str) -> str:
     parts = Path(source_file).parts
     if not parts:
         return "UNKNOWN"
-    parent = parts[0].upper()
-    if parent == "BTCUSD_M1":
+    normalized_parts = [part.upper() for part in parts]
+    if "BTCUSD_M1" in normalized_parts:
         return "BTCUSD"
     filename = Path(parts[-1]).name.upper()
     match = re.match(r"(DJ30|EURUSD|USDINDEX|WTI|XAUUSD)_M1_", filename)
