@@ -87,7 +87,11 @@ def regime_mean_comparison_tests(
             [np.ones(len(labels))]
             + [(labels == regime).astype(float) for regime in regimes[1:]]
         )
-        lags = max_lags if max_lags is not None else int(np.floor(4 * (len(values) / 100) ** (2 / 9)))
+        lags = (
+            max_lags
+            if max_lags is not None
+            else int(np.floor(4 * (len(values) / 100) ** (2 / 9)))
+        )
         if lags >= len(values):
             raise ValueError(f"max_lags must be smaller than observations for {symbol}")
 
@@ -103,7 +107,10 @@ def regime_mean_comparison_tests(
         tested_coefficients = coefficients[1:]
         tested_covariance = covariance[1:, 1:]
         try:
-            statistic = float(tested_coefficients @ np.linalg.solve(tested_covariance, tested_coefficients))
+            statistic = float(
+                tested_coefficients
+                @ np.linalg.solve(tested_covariance, tested_coefficients)
+            )
         except np.linalg.LinAlgError as exc:
             raise ValueError(f"HAC covariance is singular for {symbol}") from exc
         degrees = len(regimes) - 1
@@ -121,8 +128,8 @@ def regime_mean_comparison_tests(
             }
         )
 
-        def mean_design(regime: str) -> np.ndarray:
-            return np.asarray([1.0] + [float(regime == item) for item in regimes[1:]])
+        def mean_design(regime: str, all_regimes: list[str] = regimes) -> np.ndarray:
+            return np.asarray([1.0] + [float(regime == item) for item in all_regimes[1:]])
 
         for first, second in combinations(regimes, 2):
             contrast = mean_design(first) - mean_design(second)
