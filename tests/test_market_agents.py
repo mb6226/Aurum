@@ -7,6 +7,7 @@ from aurum.agents.contracts import ResearchPhase, ResearchTask, Stance
 from aurum.agents.market import (
     DataQualityAgent,
     InMemoryMarketDataProvider,
+    ParquetMarketDataProvider,
     TechnicalAnalysisAgent,
 )
 
@@ -95,3 +96,27 @@ async def test_technical_agent_declines_short_history() -> None:
 
     assert result.stance == Stance.INSUFFICIENT_DATA
     assert result.confidence == 0.0
+
+
+
+def test_parquet_provider_loads_only_requested_market(tmp_path) -> None:
+    eurusd = sample_market(30).assign(symbol="EURUSD")
+    btcusd = sample_market(45).assign(symbol="BTCUSD")
+    dataset = pd.concat([eurusd, btcusd], ignore_index=True)
+    path = tmp_path / "market_data.parquet"
+    dataset.to_parquet(path, index=False)
+
+    loaded = ParquetMarketDataProvider(path).load("btcusd")
+
+    assert len(loaded) == 45
+    assert set(loaded["symbol"]) == {"BTCUSD"}
+    assert loaded["date"].is_monotonic_increasing
+    assert {"open", "high", "low", "close", "volume"}.issubset(loaded.columns)
+
+
+def test_parquet_provider_fails_for_unavailable_market(tmp_path) -> None:
+    path = tmp_path / "market_data.parquet"
+    sample_market(20).assign(symbol="DJ30").to_parquet(path, index=False)
+
+    with pytest.raises(ValueError, match="No candles found for XAUUSD"):
+        ParquetMarketDataProvider(path).load("XAUUSD")
