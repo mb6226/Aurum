@@ -149,4 +149,4 @@ def render_research_report(report: dict[str, Any]) -> str:
     limitations = report.get("limitations", [])
     lines.extend([f"- {_cell(item)}" for item in limitations] or ["- No limitations were supplied."])
     lines.extend(["", f"> {report['disclaimer']}", ""])
-    return "\\n".join(lines)
+    return "\n".join(lines)
