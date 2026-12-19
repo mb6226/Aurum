@@ -98,7 +98,6 @@ async def test_technical_agent_declines_short_history() -> None:
     assert result.confidence == 0.0
 
 
-
 def test_parquet_provider_loads_only_requested_market(tmp_path) -> None:
     eurusd = sample_market(30).assign(symbol="EURUSD")
     btcusd = sample_market(45).assign(symbol="BTCUSD")
