@@ -90,14 +90,10 @@ def discover_tabular_sources() -> dict[str, list[Path]]:
         else:
             sources[symbol].append(path)
     if unknown:
-        raise RuntimeError(
-            "Unrecognized market source files: " + ", ".join(unknown)
-        )
+        raise RuntimeError("Unrecognized market source files: " + ", ".join(unknown))
     missing = [symbol for symbol, paths in sources.items() if not paths]
     if missing:
-        raise RuntimeError(
-            "Missing expected market source files: " + ", ".join(missing)
-        )
+        raise RuntimeError("Missing expected market source files: " + ", ".join(missing))
     return sources
 
 
