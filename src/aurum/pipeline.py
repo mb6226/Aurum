@@ -375,8 +375,7 @@ def main() -> None:
             )
         if set(market_summary["symbols"]) != {symbol}:
             raise RuntimeError(
-                f"Expected only {symbol} in its source partition; found "
-                f"{market_summary['symbols']}"
+                f"Expected only {symbol} in its source partition; found {market_summary['symbols']}"
             )
         parquet_path = market_dataset_dir / f"{symbol.lower()}.parquet"
         analyzed.to_parquet(parquet_path, index=False)
