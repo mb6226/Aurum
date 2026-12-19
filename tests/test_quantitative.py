@@ -132,7 +132,6 @@ def test_hypothesis_registry_is_persistent_and_rejects_config_drift(tmp_path) ->
         registry.register(changed)
 
 
-
 def test_as_of_snapshot_uses_only_latest_revision_available_at_cutoff() -> None:
     frame = sample_prices().iloc[:4].copy()
     revised = frame.iloc[[0]].copy()
