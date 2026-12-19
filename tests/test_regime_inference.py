@@ -49,7 +49,7 @@ def test_regime_mean_comparison_returns_hac_omnibus_and_pairwise_results() -> No
 
 def test_regime_mean_comparison_rejects_lookahead_and_small_regimes() -> None:
     frame = regime_frame()
-    frame.loc[0, "regime_available_at"] = frame.loc[0, "return_available_at"]
+    frame.loc[0, "regime_available_at"] = frame.loc[0, "return_available_at"] + pd.Timedelta(seconds=1)
 
     with pytest.raises(ValueError, match="look-ahead"):
         regime_mean_comparison_tests(frame)
