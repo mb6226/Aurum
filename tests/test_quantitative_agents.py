@@ -71,14 +71,14 @@ async def test_phase_b_agents_execute_peer_review_and_audit(tmp_path) -> None:
     assert len(result.reviews) == 30
     assert {analysis.phase for analysis in result.analyses} == {ResearchPhase.QUANTITATIVE}
     assert all(analysis.evidence for analysis in result.analyses)
-    assert result.report["task_id"] == task.task_id
+    assert result.report["task"]["task_id"] == task.task_id
     assert result.markdown_report
     assert all(review.reviewer_agent_id != review.target_agent_id for review in result.reviews)
 
 
 @pytest.mark.asyncio
 async def test_quant_agents_refuse_market_data_without_availability_time() -> None:
-    frame = pit_market(1, "DJ30").drop(columns=["available_at"])
+    frame = pit_market(1).drop(columns=["available_at"])
     provider = InMemoryMarketDataProvider({"DJ30": frame})
     agent = build_phase_b_agents(provider, ("DJ30",))[0]
     task = ResearchTask(
