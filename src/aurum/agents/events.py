@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 
 from pydantic import Field
@@ -39,8 +40,8 @@ class DetectedEvent(StrictModel):
     event_type: EventType
     headline: str
     source: str
-    published_at: object
-    retrieved_at: object
+    published_at: datetime
+    retrieved_at: datetime
     matched_terms: list[str] = Field(default_factory=list)
     markets: list[str] = Field(default_factory=list)
     url: str | None = None
@@ -88,10 +89,9 @@ def classify_news_event(record: NewsRecord) -> DetectedEvent:
         for event_type, terms in _EVENT_TERMS.items()
     }
     matched_types = [event_type for event_type, terms in matches.items() if terms]
-    # Multiple taxonomies can match; keep the most specific matches rather than
-    # collapsing them into an arbitrary single label.
+    # The taxonomy order defines deterministic precedence when terms overlap.
     event_type = matched_types[0] if matched_types else EventType.OTHER
-    matched_terms = [term for kind in matched_types for term in matches[kind]]
+    matched_terms = matches[event_type] if matched_types else []
     return DetectedEvent(
         event_id=f"event:{record.item_id}",
         event_type=event_type,
