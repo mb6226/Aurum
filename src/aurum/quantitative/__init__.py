@@ -8,8 +8,8 @@ from aurum.quantitative.agents import (
     TimeSeriesAgent,
     VolatilityAgent,
 )
-from aurum.quantitative.phase_b import build_phase_b_agents
 from aurum.quantitative.hypothesis import mean_return_hypothesis_tests
+from aurum.quantitative.phase_b import build_phase_b_agents
 from aurum.quantitative.research import (
     ExperimentConfig,
     HypothesisRegistry,
