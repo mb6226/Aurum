@@ -69,12 +69,7 @@ class _EvidenceReviewAgent:
     async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview:
         known = {item.evidence_id for item in target.evidence}
         dangling = sorted(
-            {
-                ref
-                for finding in target.findings
-                for ref in finding.evidence_ids
-                if ref not in known
-            }
+            {ref for finding in target.findings for ref in finding.evidence_ids if ref not in known}
         )
         return PeerReview(
             task_id=task.task_id,
