@@ -91,8 +91,6 @@ def test_evidence_availability_cannot_precede_observation() -> None:
 
 
 def test_consensus_rejects_mixed_tasks() -> None:
-    second = analysis("macro", Stance.BEARISH).model_copy(
-        update={"task_id": "task-2"}
-    )
+    second = analysis("macro", Stance.BEARISH).model_copy(update={"task_id": "task-2"})
     with pytest.raises(ValueError):
         summarize_consensus([analysis("technical", Stance.BULLISH), second])
