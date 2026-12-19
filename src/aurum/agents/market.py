@@ -127,8 +127,10 @@ class DataQualityAgent(_MarketAgent):
             data_ref=f"market:{task.market.upper()}",
             methodology="OHLCV schema, timestamp, duplicate, ordering, and candle-bound checks.",
         )
-        stance = Stance.INSUFFICIENT_DATA if missing or not len(frame) else (
-            Stance.MIXED if issues else Stance.NEUTRAL
+        stance = (
+            Stance.INSUFFICIENT_DATA
+            if missing or not len(frame)
+            else (Stance.MIXED if issues else Stance.NEUTRAL)
         )
         return AgentAnalysis(
             task_id=task.task_id,
@@ -194,14 +196,18 @@ class TechnicalAnalysisAgent(_MarketAgent):
         delta = close.diff()
         avg_gain = delta.clip(lower=0).rolling(14, min_periods=14).mean().iloc[-1]
         avg_loss = (-delta.clip(upper=0)).rolling(14, min_periods=14).mean().iloc[-1]
-        rsi = 100.0 if avg_loss == 0 and avg_gain > 0 else (
-            50.0 if avg_loss == 0 else 100.0 - 100.0 / (1.0 + avg_gain / avg_loss)
+        rsi = (
+            100.0
+            if avg_loss == 0 and avg_gain > 0
+            else (50.0 if avg_loss == 0 else 100.0 - 100.0 / (1.0 + avg_gain / avg_loss))
         )
         returns = close.pct_change(fill_method=None)
         volatility = returns.rolling(20, min_periods=20).std().iloc[-1]
         latest_close = float(close.iloc[-1])
-        stance = Stance.BULLISH if latest_close > sma20 and rsi >= 50 else (
-            Stance.BEARISH if latest_close < sma20 and rsi < 50 else Stance.NEUTRAL
+        stance = (
+            Stance.BULLISH
+            if latest_close > sma20 and rsi >= 50
+            else (Stance.BEARISH if latest_close < sma20 and rsi < 50 else Stance.NEUTRAL)
         )
         now = datetime.now(UTC)
         observed = frame[date_column].iloc[-1].to_pydatetime()
