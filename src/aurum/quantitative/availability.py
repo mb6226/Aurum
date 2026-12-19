@@ -36,9 +36,7 @@ def annotate_point_in_time_availability(
         data["pit_eligible"] = False
         return data
 
-    data[availability_column] = pd.to_datetime(
-        data[availability_column], utc=True, errors="coerce"
-    )
+    data[availability_column] = pd.to_datetime(data[availability_column], utc=True, errors="coerce")
     if data[availability_column].isna().any():
         raise ValueError("Source availability timestamps contain invalid values")
     if (data[availability_column] < data[timestamp_column]).any():
