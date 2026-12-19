@@ -21,6 +21,12 @@ def _role(agent_id: str, name: str, phase: str, responsibility: str) -> AgentRol
 AGENT_CATALOG: tuple[AgentRole, ...] = (
     _role("data", "Data Agent", "phase_a", "Ingestion, normalization, quality, provenance."),
     _role("news", "News Agent", "phase_a", "News collection, deduplication, event extraction."),
+    _role(
+        "event_detection",
+        "Event Detection Agent",
+        "phase_a",
+        "Classify sourced market events with transparent rules and evidence links.",
+    ),
     _role("macro", "Macro Agent", "phase_a", "Macroeconomic data and cross-asset context."),
     _role(
         "technical",
