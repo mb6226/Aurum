@@ -50,9 +50,7 @@ class ParquetMarketDataProvider:
 
     def load(self, market: str) -> pd.DataFrame:
         symbol = market.upper()
-        dataset_path = (
-            self.path / f"{symbol.lower()}.parquet" if self.path.is_dir() else self.path
-        )
+        dataset_path = self.path / f"{symbol.lower()}.parquet" if self.path.is_dir() else self.path
         if not dataset_path.is_file():
             raise FileNotFoundError(f"Market dataset not found: {dataset_path}")
         if symbol not in self._cached_frames:
