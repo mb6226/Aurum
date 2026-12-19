@@ -46,6 +46,7 @@ class ResearchRunResult:
 
     analyses: list[AgentAnalysis]
     reviews: list[PeerReview]
+    rebuttals: list[Rebuttal]
     consensus: ConsensusSummary
     decision: SupervisorDecision
     report: dict[str, Any]
@@ -128,12 +129,41 @@ class ResearchRuntime:
         ]
         review_results = await asyncio.gather(*review_jobs) if review_jobs else []
         reviews = [review for review in review_results if review is not None]
+        agent_ids = {agent.agent_id for agent in self.agents}
         for review in reviews:
+            if review.reviewer_agent_id not in agent_ids or review.target_agent_id not in agent_ids:
+                raise ValueError("Peer review references an unknown research agent")
             if review.task_id != task.task_id:
                 raise ValueError("Peer review belongs to a different research task")
             if review.reviewer_agent_id == review.target_agent_id:
                 raise ValueError("Self-review is not permitted")
             self.audit_store.save_review(review)
+
+        analysis_by_agent = {analysis.agent_id: analysis for analysis in analyses}
+        agent_by_id = {agent.agent_id: agent for agent in self.agents}
+        rebuttal_jobs = []
+        for review in reviews:
+            target_agent = agent_by_id[review.target_agent_id]
+            rebut_method = getattr(target_agent, "rebut", None)
+            if callable(rebut_method):
+                rebuttal_jobs.append(
+                    rebut_method(task, review, analysis_by_agent[review.target_agent_id])
+                )
+        rebuttal_results = await asyncio.gather(*rebuttal_jobs) if rebuttal_jobs else []
+        rebuttals = [item for item in rebuttal_results if item is not None]
+        for rebuttal in rebuttals:
+            if rebuttal.task_id != task.task_id:
+                raise ValueError("Rebuttal belongs to a different research task")
+            if rebuttal.agent_id not in agent_ids or rebuttal.review_agent_id not in agent_ids:
+                raise ValueError("Rebuttal references an unknown research agent")
+            if rebuttal.agent_id == rebuttal.review_agent_id:
+                raise ValueError("An agent cannot rebut its own review")
+            if not any(
+                review.reviewer_agent_id == rebuttal.review_agent_id
+                and review.target_agent_id == rebuttal.agent_id
+                for review in reviews
+            ):
+                raise ValueError("Rebuttal does not correspond to a recorded peer review")
 
         consensus = summarize_consensus(analyses, reviews)
         debate = DebateRound(
@@ -141,6 +171,7 @@ class ResearchRuntime:
             round_number=1,
             analyses=analyses,
             reviews=reviews,
+            rebuttals=rebuttals,
         )
         self.audit_store.save_debate_round(debate)
         for analysis in analyses:
@@ -155,6 +186,7 @@ class ResearchRuntime:
         return ResearchRunResult(
             analyses=analyses,
             reviews=reviews,
+            rebuttals=rebuttals,
             consensus=consensus,
             decision=decision,
             report=report,
