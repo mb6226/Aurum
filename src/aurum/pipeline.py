@@ -1,4 +1,5 @@
 """MEGA ingestion and deterministic market-data analysis pipeline."""
+
 from __future__ import annotations
 
 import json
@@ -68,14 +69,18 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "rows": int(len(frame)),
         "columns": list(frame.columns),
         "sources": sorted(frame["source_file"].dropna().astype(str).unique().tolist())
-        if "source_file" in frame else [],
+        if "source_file" in frame
+        else [],
     }
     if "close" in frame.columns and not frame.empty:
         latest = frame.iloc[-1]
         summary["latest_close"] = float(latest["close"])
         summary["market_regime"] = (
-            "bullish" if pd.notna(latest.get("sma_20")) and latest["close"] > latest["sma_20"]
-            else "bearish" if pd.notna(latest.get("sma_20")) else "undetermined"
+            "bullish"
+            if pd.notna(latest.get("sma_20")) and latest["close"] > latest["sma_20"]
+            else "bearish"
+            if pd.notna(latest.get("sma_20"))
+            else "undetermined"
         )
         summary["latest_rsi_14"] = (
             None if pd.isna(latest.get("rsi_14")) else float(latest["rsi_14"])
