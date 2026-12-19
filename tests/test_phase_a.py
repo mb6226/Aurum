@@ -91,7 +91,6 @@ def test_phase_a_factory_registers_all_six_specialists() -> None:
     ]
 
 
-
 @pytest.mark.asyncio
 async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> None:
     dates = pd.date_range("2026-01-01", periods=80, freq="min", tz="UTC")
@@ -119,7 +118,7 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
         market="DJ30",
     )
     store = AuditStore(tmp_path / "phase-a-audit.sqlite")
-    
+
     decision = await ResearchRuntime(agents, store).run(task)
     artifacts = store.list_artifacts(task.task_id)
 
