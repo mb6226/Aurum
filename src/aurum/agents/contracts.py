@@ -131,9 +131,7 @@ class ConsensusSummary(StrictModel):
     contested: bool
     dissenting_agents: list[str] = Field(default_factory=list)
     blocking_reviews: list[str] = Field(default_factory=list)
-    caveat: str = (
-        "Agent agreement summarizes positions; it does not establish factual correctness."
-    )
+    caveat: str = "Agent agreement summarizes positions; it does not establish factual correctness."
 
 
 class SupervisorDecision(StrictModel):
