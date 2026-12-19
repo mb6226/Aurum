@@ -1,14 +1,23 @@
-"""MEGA ingestion and deterministic multi-market analysis pipeline."""
+"""MEGA ingestion and deterministic multi-agent market-intelligence pipeline."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
+
+from aurum.agents.audit_store import AuditStore
+from aurum.agents.context import MacroRecord, NewsRecord
+from aurum.agents.market import MarketDataProvider, ParquetMarketDataProvider
+from aurum.agents.phase_a import build_phase_a_agents
+from aurum.agents.runtime import ResearchRuntime
+from aurum.agents.contracts import ResearchPhase, ResearchTask
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
@@ -16,6 +25,27 @@ PROCESSED_DIR = Path("data/processed")
 REPORT_DIR = Path("reports")
 PRICE_COLUMNS = {"open", "high", "low", "close", "volume"}
 EXPECTED_SYMBOLS = {"DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"}
+
+
+class _EmptyNewsProvider:
+    """Explicit placeholder until a production news source is configured."""
+
+    def fetch(self, market: str) -> list[NewsRecord]:
+        return []
+
+
+class _EmptyMacroProvider:
+    """Explicit placeholder until a production macro source is configured."""
+
+    def fetch(self, market: str) -> list[MacroRecord]:
+        return []
+
+
+class _EmptySentimentProvider:
+    """Explicit placeholder until a source-attributed sentiment feed is configured."""
+
+    def fetch(self, market: str) -> list[Any]:
+        return []
 
 
 def symbol_from_source(source_file: str) -> str:
@@ -160,6 +190,63 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return frame, summary
 
 
+def run_phase_a_reports(
+    symbols: list[str],
+    *,
+    market_data: MarketDataProvider,
+    report_dir: str | Path,
+    audit_database: str | Path,
+) -> dict[str, dict[str, str]]:
+    """Run all eight Phase A specialists and render one audited report per market."""
+    output_dir = Path(report_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    store = AuditStore(audit_database)
+    results: dict[str, dict[str, str]] = {}
+    for symbol in symbols:
+        generated_at = datetime.now(UTC)
+        task = ResearchTask(
+            task_id=f"phase-a-{symbol.lower()}-{generated_at:%Y%m%dT%H%M%S%fZ}",
+            phase=ResearchPhase.INTELLIGENCE,
+            objective=(
+                "Produce an evidence-backed M1 market intelligence briefing. "
+                "Identify data quality, technical conditions, market regime, and "
+                "available news, macro, sentiment, and fundamental context."
+            ),
+            market=symbol,
+            horizon="Latest available M1 history",
+        )
+        runtime = ResearchRuntime(
+            build_phase_a_agents(
+                market_data=market_data,
+                news=_EmptyNewsProvider(),
+                macro=_EmptyMacroProvider(),
+                sentiment=_EmptySentimentProvider(),
+            ),
+            store,
+        )
+        result = asyncio.run(runtime.run_detailed(task))
+        json_path = output_dir / f"{symbol.lower()}_phase_a.json"
+        markdown_path = output_dir / f"{symbol.lower()}_phase_a.md"
+        json_path.write_text(json.dumps(result.report, indent=2), encoding="utf-8")
+        markdown_path.write_text(result.markdown_report, encoding="utf-8")
+        results[symbol] = {
+            "status": result.report["report_status"],
+            "json": str(json_path),
+            "markdown": str(markdown_path),
+            "task_id": task.task_id,
+            "specialists": str(len(result.analyses)),
+            "reviews": str(len(result.reviews)),
+        }
+        LOG.info(
+            "Phase A report complete for %s: %s specialists, %s peer reviews, status=%s",
+            symbol,
+            len(result.analyses),
+            len(result.reviews),
+            result.report["report_status"],
+        )
+    return results
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -173,7 +260,15 @@ def main() -> None:
             + ", ".join(summary["missing_expected_symbols"])
             + ". Check source CSV date columns and downloaded files."
         )
-    analyzed.to_parquet(PROCESSED_DIR / "market_data.parquet", index=False)
+    parquet_path = PROCESSED_DIR / "market_data.parquet"
+    analyzed.to_parquet(parquet_path, index=False)
+    phase_a_reports = run_phase_a_reports(
+        summary["symbols"],
+        market_data=ParquetMarketDataProvider(parquet_path),
+        report_dir=REPORT_DIR / "phase_a",
+        audit_database=REPORT_DIR / "aurum_audit.sqlite",
+    )
+    summary["phase_a_reports"] = phase_a_reports
     (REPORT_DIR / "daily_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     lines = [
         "# Aurum Market Intelligence Report",
@@ -183,20 +278,27 @@ def main() -> None:
         f"Markets analyzed: {len(summary['symbols'])}",
         "",
         "## Per-market summary",
-        "| Symbol | Rows | First date | Last date | Latest close | Latest RSI(14) |",
-        "|---|---:|---|---|---:|---:|",
+        "| Symbol | Rows | First date | Last date | Latest close | Latest RSI(14) | Phase A report |",
+        "|---|---:|---|---|---:|---:|---|",
     ]
     for symbol, market in summary["market_summaries"].items():
+        report = phase_a_reports[symbol]
         lines.append(
             f"| {symbol} | {market['rows']} | {market['first_date'] or 'N/A'} | "
             f"{market['last_date'] or 'N/A'} | {market['latest_close'] or 'N/A'} | "
-            f"{market['latest_rsi_14'] if market['latest_rsi_14'] is not None else 'N/A'} |"
+            f"{market['latest_rsi_14'] if market['latest_rsi_14'] is not None else 'N/A'} | "
+            f"[{report['status']}]({Path(report['markdown']).relative_to(REPORT_DIR)}) |"
         )
     lines.extend(
         [
             "",
             "## Data sources",
             *[f"- {source}" for source in summary["sources"]],
+            "",
+            "## Phase A coverage",
+            "Eight independent specialists run per market: Data, News, Event Detection, Macro, "
+            "Technical, Sentiment, Market Regime, and Fundamental. Missing provider feeds are "
+            "explicitly reported as insufficient data; no values are fabricated.",
             "",
             "> Research output only; not investment advice or a trading signal.",
         ]
