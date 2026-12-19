@@ -34,6 +34,12 @@ These are descriptive research features, not forecasts or trading signals. The a
 
 The mean-return hypothesis test performs one one-sample t-test per market against a configurable null mean. It reports sample size, estimated mean difference, t-statistic, raw p-value, adjusted p-value, and the decision at the configured alpha. The default Benjamini-Hochberg false-discovery-rate correction (fdr_bh) is applied across all market tests in the same call; Bonferroni, Holm, and Benjamini-Yekutieli (fdr_by) are also supported. The correction family is exactly the markets passed in one invocation, so researchers must include the complete pre-specified family rather than selectively testing markets. A significant mean is not evidence of persistence, predictability, or profitability; serial dependence, heteroskedasticity, structural breaks, and economic costs are not addressed by this simple test.
 
+### HAC-robust mean-return inference
+
+`mean_return_hac_tests` adds a Newey-West heteroskedasticity-and-autocorrelation-consistent (HAC) standard error to the per-market mean-return test. It supports the same one-sided/two-sided alternatives and family-wise/FDR correction options as the basic test. The default lag bandwidth follows the common `floor(4 * (n / 100) ** (2 / 9))` rule; researchers may set `max_lags` explicitly. Output includes the HAC standard error, test statistic, lag count, raw and adjusted p-values.
+
+HAC inference is still asymptotic and depends on a defensible ordered, equally spaced observation sequence. The implementation uses row order (sorting by timestamp when supplied); it does not fill missing bars or repair irregular sampling. Researchers must construct a consistent observation frequency and choose a bandwidth appropriate to the dependence horizon. HAC does not solve structural breaks, nonstationarity, data snooping, or economic-cost questions. It is an improved mean-inference diagnostic, not proof of alpha or strategy profitability.
+
 ## Immutable dataset snapshots
 
 The ingestion pipeline stores a content-addressed copy of each processed Parquet dataset under
@@ -64,7 +70,7 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
         correlation_matrix,
         rolling_volatility,
         detect_return_anomalies,
-    stationarity_diagnostics,
+        stationarity_diagnostics,
     )
 
     returns = prepare_point_in_time_returns(point_in_time_prices)
@@ -74,6 +80,7 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
     anomalies = detect_return_anomalies(returns, window=120, threshold=4.5)
     stationarity = stationarity_diagnostics(returns, minimum_observations=50)
     mean_tests = mean_return_hypothesis_tests(returns, correction="fdr_bh")
+    hac_mean_tests = mean_return_hac_tests(returns, correction="holm")
 
     config = ExperimentConfig(
         experiment_id="cross-asset-volatility-001",
