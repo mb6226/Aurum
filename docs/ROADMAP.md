@@ -5,7 +5,7 @@
 - [x] Define the complete Phase A/B/C specialist role catalog.
 - [x] Add typed research, evidence, analysis, peer-review, rebuttal, and supervisor-decision contracts.
 - [x] Add a deterministic consensus summary that preserves dissent and blocking reviews.
-- [ ] Add persistent audit storage for agent runs, evidence, reviews, and debate rounds.
+- [x] Add SQLite-backed persistent audit storage for tasks, analyses, reviews, debate rounds, and supervisor decisions.
 - [ ] Add model/provider adapters and bounded LangGraph orchestration.
 
 ## Phase A — Financial Market Intelligence
