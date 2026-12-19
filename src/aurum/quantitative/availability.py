@@ -18,9 +18,7 @@ def annotate_point_in_time_availability(
     data = frame.copy()
     if timestamp_column not in data.columns:
         raise ValueError(f"Missing observation timestamp column: {timestamp_column}")
-    data[timestamp_column] = pd.to_datetime(
-        data[timestamp_column], utc=True, errors="coerce"
-    )
+    data[timestamp_column] = pd.to_datetime(data[timestamp_column], utc=True, errors="coerce")
     if data[timestamp_column].isna().any():
         raise ValueError("Observation timestamps contain invalid values")
 
