@@ -124,9 +124,9 @@ class _QuantitativeAgent:
 
     async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview:
         valid = {item.evidence_id for item in target.evidence}
-        dangling = sorted({
-            ref for finding in target.findings for ref in finding.evidence_ids if ref not in valid
-        })
+        dangling = sorted(
+            {ref for finding in target.findings for ref in finding.evidence_ids if ref not in valid}
+        )
         return PeerReview(
             task_id=task.task_id,
             reviewer_agent_id=self.agent_id,
@@ -159,10 +159,16 @@ class StatisticalAnalysisAgent(_QuantitativeAgent):
                 f"median={row['median']}; skew={row['skew']}; kurtosis={row['kurtosis']}"
             )
             subset = returns.loc[returns["symbol"] == symbol]
-            evidence.append(self._evidence(
-                task, subset, "descriptive_statistics", claim,
-                "Per-market sample moments computed from point-in-time one-period returns.", symbol,
-            ))
+            evidence.append(
+                self._evidence(
+                    task,
+                    subset,
+                    "descriptive_statistics",
+                    claim,
+                    "Per-market sample moments computed from point-in-time one-period returns.",
+                    symbol,
+                )
+            )
         summary = "Descriptive return statistics computed: " + "; ".join(
             f"{row['symbol']} n={row['observations']} mean={row['mean']:.6g} std={row['std']:.6g}"
             for row in stats.to_dict(orient="records")
@@ -181,13 +187,17 @@ class TimeSeriesAgent(_QuantitativeAgent):
         for symbol, group in returns.groupby("symbol", sort=True):
             values = group["return_1"].dropna().astype(float)
             lag1 = float(values.autocorr(lag=1)) if len(values) > 2 else float("nan")
-            evidence.append(self._evidence(
-                task, group, "lag1_autocorrelation",
-                f"observations={len(values)}; lag1_autocorrelation={lag1}",
-                "Sample lag-1 autocorrelation of ordered one-period returns; "
-                "no stationarity claim.",
-                str(symbol),
-            ))
+            evidence.append(
+                self._evidence(
+                    task,
+                    group,
+                    "lag1_autocorrelation",
+                    f"observations={len(values)}; lag1_autocorrelation={lag1}",
+                    "Sample lag-1 autocorrelation of ordered one-period returns; "
+                    "no stationarity claim.",
+                    str(symbol),
+                )
+            )
             details.append(f"{symbol} n={len(values)} lag1_autocorr={lag1:.5g}")
         return self._analysis(
             task,
@@ -206,9 +216,12 @@ class VolatilityAgent(_QuantitativeAgent):
     agent_id = "volatility"
     agent_name = "Volatility Agent"
 
-    def __init__(self, provider: MarketDataProvider, markets=(
-        "DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"
-    ), window: int = 20) -> None:
+    def __init__(
+        self,
+        provider: MarketDataProvider,
+        markets=("DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"),
+        window: int = 20,
+    ) -> None:
         super().__init__(provider, markets)
         if window < 2:
             raise ValueError("Volatility window must be at least 2")
@@ -222,15 +235,21 @@ class VolatilityAgent(_QuantitativeAgent):
         for symbol, group in result.groupby("symbol", sort=True):
             latest = group["volatility"].dropna()
             value = float(latest.iloc[-1]) if not latest.empty else float("nan")
-            evidence.append(self._evidence(
-                task, group, "rolling_volatility",
-                f"window={self.window}; latest_return_std={value}",
-                f"Trailing sample standard deviation over {self.window} returns; no annualization.",
-                str(symbol),
-            ))
+            evidence.append(
+                self._evidence(
+                    task,
+                    group,
+                    "rolling_volatility",
+                    f"window={self.window}; latest_return_std={value}",
+                    f"Trailing sample standard deviation over {self.window} returns; no annualization.",
+                    str(symbol),
+                )
+            )
             details.append(f"{symbol} volatility={value:.6g}")
         return self._analysis(
-            task, "Trailing volatility estimates: " + "; ".join(details), evidence,
+            task,
+            "Trailing volatility estimates: " + "; ".join(details),
+            evidence,
             caveats=["Volatility is a backward-looking dispersion estimate, not a loss bound."],
         )
 
@@ -239,9 +258,12 @@ class CorrelationAgent(_QuantitativeAgent):
     agent_id = "correlation"
     agent_name = "Correlation Agent"
 
-    def __init__(self, provider: MarketDataProvider, markets=(
-        "DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"
-    ), minimum_overlap: int = 30) -> None:
+    def __init__(
+        self,
+        provider: MarketDataProvider,
+        markets=("DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"),
+        minimum_overlap: int = 30,
+    ) -> None:
         super().__init__(provider, markets)
         if minimum_overlap < 2:
             raise ValueError("minimum_overlap must be at least 2")
@@ -253,18 +275,22 @@ class CorrelationAgent(_QuantitativeAgent):
         evidence = []
         pairs = []
         for left_index, left in enumerate(matrix.columns):
-            for right in matrix.columns[left_index + 1:]:
+            for right in matrix.columns[left_index + 1 :]:
                 value = matrix.loc[left, right]
                 pairs.append(
                     f"{left}/{right}={value:.5g}"
                     if pd.notna(value)
                     else f"{left}/{right}=insufficient"
                 )
-        evidence.append(self._evidence(
-            task, returns, "aligned_return_correlations",
-            f"minimum_overlap={self.minimum_overlap}; pairwise_correlations={pairs}",
-            "Pearson correlation on exact timestamp-aligned returns with minimum pairwise overlap.",
-        ))
+        evidence.append(
+            self._evidence(
+                task,
+                returns,
+                "aligned_return_correlations",
+                f"minimum_overlap={self.minimum_overlap}; pairwise_correlations={pairs}",
+                "Pearson correlation on exact timestamp-aligned returns with minimum pairwise overlap.",
+            )
+        )
         return self._analysis(
             task,
             "Cross-market return correlations: "
@@ -281,9 +307,13 @@ class AnomalyDetectionAgent(_QuantitativeAgent):
     agent_id = "anomaly_detection"
     agent_name = "Anomaly Detection Agent"
 
-    def __init__(self, provider: MarketDataProvider, markets=(
-        "DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"
-    ), window: int = 60, threshold: float = 4.5) -> None:
+    def __init__(
+        self,
+        provider: MarketDataProvider,
+        markets=("DJ30", "EURUSD", "USDINDEX", "WTI", "XAUUSD", "BTCUSD"),
+        window: int = 60,
+        threshold: float = 4.5,
+    ) -> None:
         super().__init__(provider, markets)
         self.window = window
         self.threshold = threshold
@@ -296,16 +326,22 @@ class AnomalyDetectionAgent(_QuantitativeAgent):
         for symbol, group in result.groupby("symbol", sort=True):
             flagged = group.loc[group["is_anomaly"]]
             latest_score = group["robust_z_score"].iloc[-1]
-            evidence.append(self._evidence(
-                task, group, "robust_return_anomalies",
-                f"window={self.window}; threshold={self.threshold}; "
-                f"flagged_count={len(flagged)}; latest_score={latest_score}",
-                "Trailing median/MAD robust score; baseline excludes the current observation.",
-                str(symbol),
-            ))
+            evidence.append(
+                self._evidence(
+                    task,
+                    group,
+                    "robust_return_anomalies",
+                    f"window={self.window}; threshold={self.threshold}; "
+                    f"flagged_count={len(flagged)}; latest_score={latest_score}",
+                    "Trailing median/MAD robust score; baseline excludes the current observation.",
+                    str(symbol),
+                )
+            )
             details.append(f"{symbol} anomalies={len(flagged)} latest_score={latest_score:.5g}")
         return self._analysis(
-            task, "Robust return anomaly screen: " + "; ".join(details), evidence,
+            task,
+            "Robust return anomaly screen: " + "; ".join(details),
+            evidence,
             caveats=[
                 "Flags are screening alerts; inspect source data and market "
                 "events before interpretation."
@@ -322,13 +358,17 @@ class QuantResearchAgent(_QuantitativeAgent):
         stats = descriptive_statistics(returns)
         vol = rolling_volatility(returns, 20)
         anomaly = detect_return_anomalies(returns, 60, 4.5)
-        evidence = [self._evidence(
-            task, returns, "research_overview",
-            f"markets={stats['symbol'].tolist()}; observations={stats['observations'].to_dict()}; "
-            f"anomalies={int(anomaly['is_anomaly'].sum())}",
-            "Research overview combining descriptive statistics, trailing volatility, "
-            "and robust anomaly screening.",
-        )]
+        evidence = [
+            self._evidence(
+                task,
+                returns,
+                "research_overview",
+                f"markets={stats['symbol'].tolist()}; observations={stats['observations'].to_dict()}; "
+                f"anomalies={int(anomaly['is_anomaly'].sum())}",
+                "Research overview combining descriptive statistics, trailing volatility, "
+                "and robust anomaly screening.",
+            )
+        ]
         latest_vol = vol.groupby("symbol")["volatility"].last().to_dict()
         summary = (
             f"Quantitative research overview for {len(stats)} market(s): "
@@ -336,7 +376,9 @@ class QuantResearchAgent(_QuantitativeAgent):
             f"latest_volatility={latest_vol}; anomaly_flags={int(anomaly['is_anomaly'].sum())}."
         )
         return self._analysis(
-            task, summary, evidence,
+            task,
+            summary,
+            evidence,
             caveats=[
                 "This is exploratory descriptive research, not a validated predictive model."
             ],
