@@ -1,0 +1,88 @@
+name: Aurum Data Pipeline
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 5 * * 1-5"
+  push:
+    branches: [main]
+    paths:
+      - "src/aurum/**"
+      - ".github/workflows/aurum-data-pipeline.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurum-data-pipeline
+  cancel-in-progress: false
+
+jobs:
+  ingest-analyze-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+      MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+      MEGA_REMOTE_PATH: ${{ vars.MEGA_REMOTE_PATH }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate MEGA configuration
+        shell: bash
+        run: |
+          test -n "$MEGA_EMAIL" || (echo "::error::Missing Actions secret MEGA_EMAIL" && exit 1)
+          test -n "$MEGA_PASSWORD" || (echo "::error::Missing Actions secret MEGA_PASSWORD" && exit 1)
+          test -n "$MEGA_REMOTE_PATH" || (echo "::error::Missing Actions variable MEGA_REMOTE_PATH" && exit 1)
+
+      - name: Install rclone
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Configure MEGA remote
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/rclone"
+          cat > "$HOME/.config/rclone/rclone.conf" <<EOF
+          [mega]
+          type = mega
+          user = $MEGA_EMAIL
+          pass = $(rclone obscure "$MEGA_PASSWORD")
+          EOF
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+      - name: Download source data from MEGA
+        run: |
+          mkdir -p data/raw
+          rclone copy "mega:$MEGA_REMOTE_PATH" data/raw --create-empty-src-dirs --transfers 4 --checkers 8 --retries 3 --log-level INFO
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Aurum
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Validate code
+        run: |
+          ruff check .
+          ruff format --check .
+          pytest
+
+      - name: Run market intelligence pipeline
+        run: python -m aurum.pipeline
+
+      - name: Upload reports and processed data
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurum-market-intelligence-${{ github.run_number }}
+          path: |
+            reports/
+            data/processed/
+          if-no-files-found: error
+          retention-days: 30
