@@ -26,6 +26,10 @@ These are descriptive research features, not forecasts or trading signals. The a
 
 - stationarity_diagnostics: complementary Augmented Dickey-Fuller (ADF) and KPSS tests per market. ADF uses a unit-root null; KPSS uses a level-stationarity null. The joint interpretation is conservative and may be inconclusive. The function enforces minimum sample size and rejects constant/non-finite series. Test outcomes are diagnostics, not proof of stationarity.
 
+## Multiple-testing-aware hypothesis tests
+
+The mean-return hypothesis test performs one one-sample t-test per market against a configurable null mean. It reports sample size, estimated mean difference, t-statistic, raw p-value, adjusted p-value, and the decision at the configured alpha. The default Benjamini-Hochberg false-discovery-rate correction (fdr_bh) is applied across all market tests in the same call; Bonferroni, Holm, and Benjamini-Yekutieli (fdr_by) are also supported. The correction family is exactly the markets passed in one invocation, so researchers must include the complete pre-specified family rather than selectively testing markets. A significant mean is not evidence of persistence, predictability, or profitability; serial dependence, heteroskedasticity, structural breaks, and economic costs are not addressed by this simple test.
+
 ## Immutable dataset snapshots
 
 The ingestion pipeline stores a content-addressed copy of each processed Parquet dataset under
@@ -65,6 +69,7 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
     volatility = rolling_volatility(returns, window=60)
     anomalies = detect_return_anomalies(returns, window=120, threshold=4.5)
     stationarity = stationarity_diagnostics(returns, minimum_observations=50)
+    mean_tests = mean_return_hypothesis_tests(returns, correction="fdr_bh")
 
     config = ExperimentConfig(
         experiment_id="cross-asset-volatility-001",
