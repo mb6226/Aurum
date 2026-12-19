@@ -46,26 +46,27 @@ class ParquetMarketDataProvider:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self._cached_frame: pd.DataFrame | None = None
+        self._cached_frames: dict[str, pd.DataFrame] = {}
 
     def load(self, market: str) -> pd.DataFrame:
-        if not self.path.is_file():
-            raise FileNotFoundError(f"Market dataset not found: {self.path}")
-        if self._cached_frame is None:
-            frame = pd.read_parquet(self.path)
+        symbol = market.upper()
+        dataset_path = (
+            self.path / f"{symbol.lower()}.parquet" if self.path.is_dir() else self.path
+        )
+        if not dataset_path.is_file():
+            raise FileNotFoundError(f"Market dataset not found: {dataset_path}")
+        if symbol not in self._cached_frames:
+            frame = pd.read_parquet(dataset_path)
             frame.columns = [str(column).strip().lower() for column in frame.columns]
             if "symbol" not in frame.columns:
                 raise ValueError("Parquet market dataset must contain a symbol column")
-            self._cached_frame = frame
-        selected = self._cached_frame.loc[
-            self._cached_frame["symbol"].astype(str).str.upper() == market.upper()
-        ].copy()
+            self._cached_frames[symbol] = frame
+        cached = self._cached_frames[symbol]
+        selected = cached.loc[cached["symbol"].astype(str).str.upper() == symbol].copy()
         if selected.empty:
-            available = sorted(
-                self._cached_frame["symbol"].dropna().astype(str).str.upper().unique()
-            )
+            available = sorted(cached["symbol"].dropna().astype(str).str.upper().unique())
             raise ValueError(
-                f"No candles found for {market.upper()}; available markets: {available}"
+                f"No candles found for {symbol}; available markets in {dataset_path.name}: {available}"
             )
         aliases = {
             "timestamp": "date",
