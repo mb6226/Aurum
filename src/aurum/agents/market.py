@@ -144,7 +144,13 @@ class DataQualityAgent(_MarketAgent):
              | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))).sum()
         )
         negative_volume = int((frame["volume"] < 0).sum())
-        passed = invalid == 0 and duplicates == 0 and not unsorted and invalid_bounds == 0 and negative_volume == 0
+        passed = (
+            invalid == 0
+            and duplicates == 0
+            and not unsorted
+            and invalid_bounds == 0
+            and negative_volume == 0
+        )
         observed = frame[date_column].max()
         evidence = EvidenceItem(
             evidence_id=f"data-quality:{task.market.upper()}:{task.task_id}",
@@ -157,7 +163,9 @@ class DataQualityAgent(_MarketAgent):
             observed_at=observed.to_pydatetime() if pd.notna(observed) else None,
             available_at=datetime.now(UTC),
             data_ref=f"market:{task.market.upper()}",
-            methodology="Deterministic OHLCV schema, timestamp, duplicate, order, and bounds checks.",
+            methodology=(
+                "Deterministic OHLCV schema, timestamp, duplicate, order, and bounds checks."
+            ),
         )
         stance = Stance.NEUTRAL if passed else Stance.MIXED
         summary = (
