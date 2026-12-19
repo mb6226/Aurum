@@ -36,9 +36,7 @@ def load_tabular_files() -> pd.DataFrame:
             LOG.exception("Could not read %s", path)
             raise
     if not frames:
-        raise RuntimeError(
-            "No supported CSV, CSV.GZ, or Parquet files found in the MEGA download."
-        )
+        raise RuntimeError("No supported CSV, CSV.GZ, or Parquet files found in the MEGA download.")
     return pd.concat(frames, ignore_index=True, sort=False)
 
 
