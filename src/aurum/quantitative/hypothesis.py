@@ -85,7 +85,6 @@ def mean_return_hypothesis_tests(
     return pd.DataFrame(rows)
 
 
-
 def mean_return_hac_tests(
     returns: pd.DataFrame,
     *,
@@ -131,17 +130,12 @@ def mean_return_hac_tests(
         count = len(values)
         if count < minimum_observations:
             raise ValueError(
-                f"{symbol} has {count} observations; "
-                f"at least {minimum_observations} are required"
+                f"{symbol} has {count} observations; at least {minimum_observations} are required"
             )
         if np.ptp(values) == 0:
             raise ValueError(f"Mean-return test is undefined for constant returns: {symbol}")
 
-        lags = (
-            max_lags
-            if max_lags is not None
-            else int(np.floor(4 * (count / 100) ** (2 / 9)))
-        )
+        lags = max_lags if max_lags is not None else int(np.floor(4 * (count / 100) ** (2 / 9)))
         if lags >= count:
             raise ValueError(f"max_lags must be smaller than observations for {symbol}")
 
