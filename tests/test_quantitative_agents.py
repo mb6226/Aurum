@@ -76,6 +76,16 @@ async def test_phase_b_agents_execute_peer_review_and_audit(tmp_path) -> None:
     assert all(review.reviewer_agent_id != review.target_agent_id for review in result.reviews)
     assert any(review.verdict == ReviewVerdict.CHALLENGE for review in result.reviews)
     assert any(review.concerns for review in result.reviews)
+    assert result.rebuttals
+    assert all(rebuttal.unresolved_concerns for rebuttal in result.rebuttals)
+    assert all(
+        any(
+            review.reviewer_agent_id == rebuttal.review_agent_id
+            and review.target_agent_id == rebuttal.agent_id
+            for review in result.reviews
+        )
+        for rebuttal in result.rebuttals
+    )
 
 
 @pytest.mark.asyncio
