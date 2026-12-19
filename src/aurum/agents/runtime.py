@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Any, Protocol
 
 from aurum.agents.audit_store import AuditStore
 from aurum.agents.contracts import (
@@ -15,6 +16,7 @@ from aurum.agents.contracts import (
     SupervisorDecision,
 )
 from aurum.agents.deliberation import summarize_consensus
+from aurum.agents.reporting import build_research_report, render_research_report
 
 
 class ResearchAgent(Protocol):
@@ -35,6 +37,18 @@ class Supervisor(Protocol):
         reviews: list[PeerReview],
         consensus: ConsensusSummary,
     ) -> SupervisorDecision: ...
+
+
+@dataclass(frozen=True)
+class ResearchRunResult:
+    """Complete in-memory output of one audited research run."""
+
+    analyses: list[AgentAnalysis]
+    reviews: list[PeerReview]
+    consensus: ConsensusSummary
+    decision: SupervisorDecision
+    report: dict[str, Any]
+    markdown_report: str
 
 
 class ConservativeSupervisor:
@@ -72,7 +86,7 @@ class ConservativeSupervisor:
 
 
 class ResearchRuntime:
-    """Run independent analyses, cross-review, consensus, supervision, and audit."""
+    """Run independent analyses, cross-review, consensus, supervision, and reporting."""
 
     def __init__(
         self,
@@ -90,6 +104,12 @@ class ResearchRuntime:
         self.supervisor = supervisor or ConservativeSupervisor()
 
     async def run(self, task: ResearchTask) -> SupervisorDecision:
+        """Compatibility API returning only the Supervisor decision."""
+        result = await self.run_detailed(task)
+        return result.decision
+
+    async def run_detailed(self, task: ResearchTask) -> ResearchRunResult:
+        """Execute a full research cycle and produce its evidence-linked report."""
         self.audit_store.save_task(task)
 
         analyses = await asyncio.gather(*(agent.analyze(task) for agent in self.agents))
@@ -129,4 +149,13 @@ class ResearchRuntime:
         if decision.task_id != task.task_id:
             raise ValueError("Supervisor decision belongs to a different research task")
         self.audit_store.save_supervisor_decision(decision)
-        return decision
+
+        report = build_research_report(task, analyses, consensus, decision)
+        return ResearchRunResult(
+            analyses=analyses,
+            reviews=reviews,
+            consensus=consensus,
+            decision=decision,
+            report=report,
+            markdown_report=render_research_report(report),
+        )
