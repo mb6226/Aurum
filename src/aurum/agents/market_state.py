@@ -18,12 +18,30 @@ from aurum.agents.contracts import (
 from aurum.agents.market import MarketDataProvider
 
 _POSITIVE = {
-    "beat", "growth", "strong", "surge", "rally", "upgrade", "optimism",
-    "bullish", "inflow", "resilient", "record",
+    "beat",
+    "growth",
+    "strong",
+    "surge",
+    "rally",
+    "upgrade",
+    "optimism",
+    "bullish",
+    "inflow",
+    "resilient",
+    "record",
 }
 _NEGATIVE = {
-    "miss", "decline", "weak", "drop", "selloff", "downgrade", "fear",
-    "bearish", "outflow", "crisis", "default",
+    "miss",
+    "decline",
+    "weak",
+    "drop",
+    "selloff",
+    "downgrade",
+    "fear",
+    "bearish",
+    "outflow",
+    "crisis",
+    "default",
 }
 
 
@@ -127,9 +145,7 @@ class MarketRegimeAgent:
         frame = self.provider.load(task.market)
         frame.columns = [str(column).strip().lower() for column in frame.columns]
         required = {"close", "high", "low"}
-        if not required.issubset(frame.columns) or not (
-            {"date", "timestamp"} & set(frame.columns)
-        ):
+        if not required.issubset(frame.columns) or not ({"date", "timestamp"} & set(frame.columns)):
             raise ValueError("Market Regime Agent requires timestamp and high/low/close")
         date_col = "date" if "date" in frame.columns else "timestamp"
         frame[date_col] = pd.to_datetime(frame[date_col], utc=True, errors="coerce")
@@ -203,9 +219,7 @@ class MarketRegimeAgent:
                     statement=summary,
                     stance=stance,
                     evidence_ids=[evidence.evidence_id],
-                    caveats=[
-                        "Regime labels are descriptive heuristics and are not forecasts."
-                    ],
+                    caveats=["Regime labels are descriptive heuristics and are not forecasts."],
                 )
             ],
             evidence=[evidence],
