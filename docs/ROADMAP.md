@@ -6,14 +6,17 @@
 - [x] Add typed research, evidence, analysis, peer-review, rebuttal, and supervisor-decision contracts.
 - [x] Add a deterministic consensus summary that preserves dissent and blocking reviews.
 - [x] Add SQLite-backed persistent audit storage for tasks, analyses, reviews, debate rounds, and supervisor decisions.
-- [x] Add a provider-independent asynchronous runtime for concurrent specialist analysis, cross-agent peer review, consensus, Supervisor escalation, and audit persistence.\n- [ ] Add model/provider adapters and bounded LangGraph orchestration.
+- [x] Add a provider-independent asynchronous runtime for concurrent specialist analysis, cross-agent peer review, consensus, Supervisor escalation, and audit persistence.
+- [ ] Add model/provider adapters and bounded LangGraph orchestration.
 
 ## Phase A — Financial Market Intelligence
 
 **Goal:** produce reliable, source-aware market briefings.
 
-- [ ] Define asset, quote, candle, news, and macro data contracts.\n- [x] Add initial deterministic Data and Technical specialist implementations with evidence-backed outputs.\n- [ ] Complete production market-data provider integration for all six M1 markets.
-- [ ] Implement Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
+- [ ] Define asset, quote, candle, news, and macro data contracts.
+- [x] Add initial deterministic Data, Technical, News, and Macro specialists with evidence-backed outputs.
+- [ ] Complete production market-data provider integration for all six M1 markets.
+- [ ] Complete production-grade Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
 - [ ] Enable independent analysis, peer review, rebuttal, and Supervisor escalation for Phase A tasks.
 - [ ] Build provider interfaces and one initial market-data adapter.
 - [ ] Add timestamp, currency, timezone, and data-quality validation.
