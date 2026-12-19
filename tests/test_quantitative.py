@@ -130,3 +130,36 @@ def test_hypothesis_registry_is_persistent_and_rejects_config_drift(tmp_path) ->
     changed = config.model_copy(update={"lookback": 120})
     with pytest.raises(ValueError, match="different settings"):
         registry.register(changed)
+
+
+
+def test_as_of_snapshot_uses_only_latest_revision_available_at_cutoff() -> None:
+    frame = sample_prices().iloc[:4].copy()
+    revised = frame.iloc[[0]].copy()
+    revised["close"] = 150.0
+    revised["available_at"] = revised["available_at"] + pd.Timedelta(minutes=10)
+    combined = pd.concat([frame, revised], ignore_index=True)
+
+    early = prepare_point_in_time_returns(combined, as_of="2026-01-01T00:05:00Z")
+    later = prepare_point_in_time_returns(combined, as_of="2026-01-01T00:20:00Z")
+    early_first = early.loc[early["symbol"] == "AAA"].iloc[0]
+    later_first = later.loc[later["symbol"] == "AAA"].iloc[0]
+
+    assert early_first["close"] == 100.0
+    assert later_first["close"] == 150.0
+    assert later_first["available_at"] == pd.Timestamp("2026-01-01T00:11:00Z")
+
+
+def test_experiment_config_rejects_naive_timestamps() -> None:
+    with pytest.raises(ValueError, match="timezone-aware"):
+        ExperimentConfig(
+            experiment_id="naive-time",
+            hypothesis="Timezone validation",
+            markets=["XAUUSD"],
+            start_at=datetime(2025, 1, 1),
+            end_at=datetime(2026, 1, 1),
+            train_end=datetime(2025, 8, 1),
+            test_start=datetime(2025, 9, 1),
+            data_snapshot_id="snapshot",
+            code_version="test",
+        )
