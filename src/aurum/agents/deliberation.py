@@ -10,7 +10,7 @@ from aurum.agents.contracts import (
     Stance,
 )
 
-_ACTIONABLE_REVIEWS = {ReviewVerdict.BLOCK, ReviewVerdict.REQUEST_EVIDENCE}
+_ACTIONABLE_REVIEWS = {\n    ReviewVerdict.BLOCK,\n    ReviewVerdict.REQUEST_EVIDENCE,\n    ReviewVerdict.CHALLENGE,\n}
 
 
 def summarize_consensus(
