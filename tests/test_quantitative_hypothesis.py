@@ -37,9 +37,7 @@ def test_mean_return_tests_validate_sample_and_correction() -> None:
     with pytest.raises(ValueError, match="at least 30"):
         mean_return_hypothesis_tests(short)
 
-    valid = pd.DataFrame(
-        {"symbol": ["BTCUSD"] * 40, "return_1": np.linspace(-0.01, 0.01, 40)}
-    )
+    valid = pd.DataFrame({"symbol": ["BTCUSD"] * 40, "return_1": np.linspace(-0.01, 0.01, 40)})
     with pytest.raises(ValueError, match="Unsupported multiple-testing"):
         mean_return_hypothesis_tests(valid, correction="invalid")  # type: ignore[arg-type]
 
