@@ -68,6 +68,38 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
         {"statistics_rows": len(stats), "correlation_markets": list(correlations.columns)},
     )
 
+## Phase B specialist agents
+
+The Phase B composition root is `build_phase_b_agents(provider, markets)`. It creates six independent specialists that can run through the shared `ResearchRuntime`:
+
+- Statistical Analysis Agent: per-market return moments and descriptive distribution summaries.
+- Time Series Agent: lag-1 return autocorrelation diagnostics.
+- Volatility Agent: trailing return standard deviation.
+- Correlation Agent: timestamp-aligned cross-market correlations.
+- Anomaly Detection Agent: trailing robust median/MAD return screening.
+- Quant Research Agent: evidence-linked overview of the descriptive research outputs.
+
+Every specialist requires explicit `available_at` values from the provider. Missing availability timestamps are rejected; they are never inferred from candle timestamps. Findings cite evidence records with observation and availability times, and the runtime enables cross-agent peer review, consensus, Supervisor escalation, audit persistence, and report generation.
+
+Example:
+
+    from aurum.agents.audit_store import AuditStore
+    from aurum.agents.contracts import ResearchPhase, ResearchTask
+    from aurum.agents.market import ParquetMarketDataProvider
+    from aurum.agents.runtime import ResearchRuntime
+    from aurum.quantitative.phase_b import build_phase_b_agents
+
+    provider = ParquetMarketDataProvider("data/processed/market_data.parquet")
+    agents = build_phase_b_agents(provider)
+    runtime = ResearchRuntime(agents, AuditStore("reports/phase_b_audit.sqlite"))
+    task = ResearchTask(
+        task_id="cross-asset-quant-001",
+        phase=ResearchPhase.QUANTITATIVE,
+        objective="Describe return distribution, volatility, correlation, and anomalies",
+    )
+    result = await runtime.run_detailed(task)
+    print(result.markdown_report)
+
 ## Not implemented yet
 
-This foundation is not a complete Quant Research Platform. Statistical significance testing, stationarity diagnostics, dedicated quantitative agents, regime-conditioned research, feature stores, model training, walk-forward validation, and backtesting with realistic costs remain future work. No strategy should be considered validated based on these descriptive primitives alone.
+This is an initial quantitative agent layer, not a complete Quant Research Platform. Statistical significance testing, ADF/KPSS stationarity diagnostics, regime-conditioned research, feature stores, model training, walk-forward validation, and backtesting with realistic costs remain future work. No strategy should be considered validated based on these descriptive primitives alone.
