@@ -8,6 +8,7 @@ from aurum.agents.contracts import (
     AgentAnalysis,
     EvidenceItem,
     PeerReview,
+    Rebuttal,
     ResearchPhase,
     ResearchTask,
     ReviewVerdict,
@@ -51,6 +52,17 @@ class FakeAgent:
             rationale="Independent synthetic review",
         )
 
+    async def rebut(
+        self, task: ResearchTask, review: PeerReview, target: AgentAnalysis
+    ) -> Rebuttal:
+        return Rebuttal(
+            task_id=task.task_id,
+            agent_id=self.agent_id,
+            review_agent_id=review.reviewer_agent_id,
+            response=f"Recorded challenge to {target.agent_id}",
+            unresolved_concerns=[review.rationale],
+        )
+
 
 def make_task() -> ResearchTask:
     return ResearchTask(
@@ -78,7 +90,8 @@ def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
     assert decision.decision == "escalate_for_human_review"
     assert len(artifacts["analyses"]) == 2
     assert len(artifacts["reviews"]) == 2
-    assert len(artifacts["debate_rounds"]) == 1\n    assert len(artifacts["debate_rounds"][0]["rebuttals"]) == 2
+    assert len(artifacts["debate_rounds"]) == 1
+    assert len(artifacts["debate_rounds"][0]["rebuttals"]) == 2
     assert len(artifacts["supervisor_decisions"]) == 1
     assert all(
         item["reviewer_agent_id"] != item["target_agent_id"] for item in artifacts["reviews"]
@@ -103,6 +116,7 @@ def test_detailed_run_builds_report_from_the_same_agent_outputs(tmp_path) -> Non
     assert "Evidence register" in result.markdown_report
     assert "technical" in result.markdown_report
     assert result.consensus.contested is True
+    assert len(result.rebuttals) == 2
 
 
 def test_runtime_rejects_duplicate_agent_ids(tmp_path) -> None:
