@@ -137,13 +137,20 @@ class DataQualityAgent(_MarketAgent):
         frame[date_column] = pd.to_datetime(frame[date_column], utc=True, errors="coerce")
         for column in _REQUIRED_OHLCV:
             frame[column] = pd.to_numeric(frame[column], errors="coerce")
-        invalid = int(frame[[date_column, *_REQUIRED_OHLCV]].isna().any(axis=1).sum())
+        invalid_mask = frame[date_column].isna()
+        for column in _REQUIRED_OHLCV:
+            invalid_mask |= frame[column].isna()
+        invalid = int(invalid_mask.sum())
         duplicates = int(frame[date_column].duplicated().sum())
         unsorted = not frame[date_column].is_monotonic_increasing
         invalid_bounds = int(
             (
-                (frame["high"] < frame[["open", "close", "low"]].max(axis=1))
-                | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))
+                (frame["high"] < frame["open"])
+                | (frame["high"] < frame["close"])
+                | (frame["high"] < frame["low"])
+                | (frame["low"] > frame["open"])
+                | (frame["low"] > frame["close"])
+                | (frame["low"] > frame["high"])
             ).sum()
         )
         negative_volume = int((frame["volume"] < 0).sum())
@@ -219,6 +226,7 @@ class TechnicalAnalysisAgent(_MarketAgent):
         date_column = "date" if "date" in frame.columns else "timestamp"
         if date_column not in frame.columns or "close" not in frame.columns:
             raise ValueError("Technical Agent requires a timestamp and close column")
+        frame = frame[[date_column, "close"]].copy()
         frame[date_column] = pd.to_datetime(frame[date_column], utc=True, errors="coerce")
         frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
         frame = frame.dropna(subset=[date_column, "close"]).sort_values(date_column)
