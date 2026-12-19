@@ -199,6 +199,62 @@ def detect_return_anomalies(
     return result
 
 
+
+def regime_conditioned_statistics(
+    returns: pd.DataFrame,
+    *,
+    minimum_observations: int = 30,
+) -> pd.DataFrame:
+    """Summarize return behavior by externally supplied, point-in-time regime labels."""
+    if minimum_observations < 2:
+        raise ValueError("minimum_observations must be at least 2")
+    required = {
+        "timestamp", "symbol", "return_1", "return_available_at",
+        "regime", "regime_available_at",
+    }
+    missing = sorted(required - set(returns.columns))
+    if missing:
+        raise ValueError(f"Regime research input is missing required columns: {missing}")
+
+    data = returns[list(required)].copy()
+    data["timestamp"] = pd.to_datetime(data["timestamp"], utc=True, errors="coerce")
+    data["return_available_at"] = pd.to_datetime(
+        data["return_available_at"], utc=True, errors="coerce"
+    )
+    data["regime_available_at"] = pd.to_datetime(
+        data["regime_available_at"], utc=True, errors="coerce"
+    )
+    data["return_1"] = pd.to_numeric(data["return_1"], errors="coerce")
+    if data.isna().any().any():
+        raise ValueError("Regime research input contains missing or invalid values")
+    if not np.isfinite(data["return_1"].to_numpy(dtype=float)).all():
+        raise ValueError("Regime research input contains non-finite returns")
+    if (data["regime_available_at"] > data["return_available_at"]).any():
+        raise ValueError("Regime label became available after the return; look-ahead detected")
+    if data.duplicated(["symbol", "timestamp"]).any():
+        raise ValueError("Regime research input contains duplicate symbol/timestamp pairs")
+
+    rows: list[dict[str, Any]] = []
+    for (symbol, regime), group in data.groupby(["symbol", "regime"], sort=True):
+        values = group["return_1"].to_numpy(dtype=float)
+        rows.append(
+            {
+                "symbol": str(symbol),
+                "regime": str(regime),
+                "observations": int(len(values)),
+                "sufficient_observations": bool(len(values) >= minimum_observations),
+                "mean_return": float(np.mean(values)),
+                "std_return": float(np.std(values, ddof=1)) if len(values) > 1 else None,
+                "median_return": float(np.median(values)),
+                "q05_return": float(np.quantile(values, 0.05)),
+                "q95_return": float(np.quantile(values, 0.95)),
+                "first_timestamp": group["timestamp"].min(),
+                "last_timestamp": group["timestamp"].max(),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def stationarity_diagnostics(
     returns: pd.DataFrame,
     *,
