@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from aurum.agents.context import MacroAgent, MacroProvider, NewsAgent, NewsProvider
 from aurum.agents.market import DataQualityAgent, MarketDataProvider, TechnicalAnalysisAgent
+from aurum.agents.runtime import ResearchAgent
 from aurum.agents.market_state import (
     MarketRegimeAgent,
     SentimentAgent,
@@ -16,7 +17,7 @@ def build_phase_a_agents(
     news: NewsProvider,
     macro: MacroProvider,
     sentiment: SentimentProvider,
-) -> list:
+) -> list[ResearchAgent]:
     """Build the six independent Phase A specialists using injected read-only providers.
 
     Providers are deliberately injected: this composition layer does not hide API
