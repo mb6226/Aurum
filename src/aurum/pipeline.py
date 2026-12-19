@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -44,7 +44,8 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     frame = frame.copy()
     frame.columns = [str(column).strip().lower().replace(" ", "_") for column in frame.columns]
     aliases = {"timestamp": "date", "datetime": "date", "time": "date", "adj_close": "close"}
-    frame = frame.rename(columns={key: value for key, value in aliases.items() if key in frame.columns})
+    rename_columns = {key: value for key, value in aliases.items() if key in frame.columns}
+    frame = frame.rename(columns=rename_columns)
     if "date" in frame.columns:
         frame["date"] = pd.to_datetime(frame["date"], utc=True, errors="coerce")
         frame = frame.dropna(subset=["date"]).sort_values("date")
@@ -63,7 +64,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         frame["rsi_14"] = 100 - (100 / (1 + rs))
         frame["volatility_20"] = frame["return_1"].rolling(20, min_periods=5).std()
     summary: dict = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "rows": int(len(frame)),
         "columns": list(frame.columns),
         "sources": sorted(frame["source_file"].dropna().astype(str).unique().tolist())
