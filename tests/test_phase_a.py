@@ -61,7 +61,7 @@ class _SentimentProvider:
         return [_SentimentRecord()]
 
 
-def test_phase_a_factory_registers_all_six_specialists() -> None:
+def test_phase_a_factory_registers_all_eight_specialists() -> None:
     dates = pd.date_range("2026-01-01", periods=60, freq="min", tz="UTC")
     close = pd.Series(range(100, 160), dtype=float)
     candles = pd.DataFrame(
@@ -84,6 +84,7 @@ def test_phase_a_factory_registers_all_six_specialists() -> None:
     assert [agent.agent_id for agent in agents] == [
         "data",
         "news",
+        "event_detection",
         "macro",
         "technical",
         "sentiment",
@@ -115,7 +116,7 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
     task = ResearchTask(
         task_id="phase-a-runtime-1",
         phase=ResearchPhase.INTELLIGENCE,
-        objective="Run the six Phase A specialists and cross-review their evidence.",
+        objective="Run the Phase A specialists and cross-review their evidence.",
         market="DJ30",
     )
     store = AuditStore(tmp_path / "phase-a-audit.sqlite")
@@ -124,13 +125,14 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
     artifacts = store.list_artifacts(task.task_id)
 
     assert decision.task_id == task.task_id
-    assert len(artifacts["analyses"]) == 7
-    assert len(artifacts["reviews"]) == 42
+    assert len(artifacts["analyses"]) == 8
+    assert len(artifacts["reviews"]) == 56
     assert len(artifacts["debate_rounds"]) == 1
     assert len(artifacts["supervisor_decisions"]) == 1
     assert {item["agent_id"] for item in artifacts["analyses"]} == {
         "data",
         "news",
+        "event_detection",
         "macro",
         "technical",
         "sentiment",
