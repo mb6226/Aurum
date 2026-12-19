@@ -24,9 +24,7 @@ class ResearchAgent(Protocol):
 
     async def analyze(self, task: ResearchTask) -> AgentAnalysis: ...
 
-    async def review(
-        self, task: ResearchTask, target: AgentAnalysis
-    ) -> PeerReview | None: ...
+    async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview | None: ...
 
 
 class Supervisor(Protocol):
@@ -54,11 +52,7 @@ class ConservativeSupervisor:
         needs_human = consensus.contested or bool(blocking)
         return SupervisorDecision(
             task_id=task.task_id,
-            decision=(
-                "escalate_for_human_review"
-                if needs_human
-                else "research_summary_ready"
-            ),
+            decision=("escalate_for_human_review" if needs_human else "research_summary_ready"),
             rationale=(
                 "Material disagreement or an actionable peer-review objection remains."
                 if needs_human
@@ -66,11 +60,7 @@ class ConservativeSupervisor:
             ),
             unresolved_disagreements=unresolved,
             evidence_refs=sorted(
-                {
-                    item.evidence_id
-                    for analysis in analyses
-                    for item in analysis.evidence
-                }
+                {item.evidence_id for analysis in analyses for item in analysis.evidence}
             ),
             requires_human_review=needs_human,
             metadata={
@@ -102,9 +92,7 @@ class ResearchRuntime:
     async def run(self, task: ResearchTask) -> SupervisorDecision:
         self.audit_store.save_task(task)
 
-        analyses = await asyncio.gather(
-            *(agent.analyze(task) for agent in self.agents)
-        )
+        analyses = await asyncio.gather(*(agent.analyze(task) for agent in self.agents))
         for agent, analysis in zip(self.agents, analyses, strict=True):
             if analysis.task_id != task.task_id or analysis.agent_id != agent.agent_id:
                 raise ValueError(
