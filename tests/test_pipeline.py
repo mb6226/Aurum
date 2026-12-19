@@ -10,8 +10,6 @@ from aurum.pipeline import (
     symbol_from_source,
 )
 
-
-
 def test_symbol_from_mega_paths() -> None:
     assert symbol_from_source("M1/DJ30_M1_2013.csv.gz") == "DJ30"
     assert symbol_from_source("M1/EURUSD_M1_2003.csv.gz") == "EURUSD"
