@@ -119,3 +119,21 @@ def test_parquet_provider_fails_for_unavailable_market(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="No candles found for XAUUSD"):
         ParquetMarketDataProvider(path).load("XAUUSD")
+
+
+
+def test_parquet_provider_loads_market_partition_from_directory(tmp_path) -> None:
+    dataset_dir = tmp_path / "markets"
+    dataset_dir.mkdir()
+    sample_market(30).assign(symbol="EURUSD").to_parquet(
+        dataset_dir / "eurusd.parquet", index=False
+    )
+    sample_market(45).assign(symbol="BTCUSD").to_parquet(
+        dataset_dir / "btcusd.parquet", index=False
+    )
+
+    provider = ParquetMarketDataProvider(dataset_dir)
+
+    assert len(provider.load("EURUSD")) == 30
+    assert len(provider.load("BTCUSD")) == 45
+    assert set(provider.load("BTCUSD")["symbol"]) == {"BTCUSD"}
