@@ -41,7 +41,8 @@
 - [x] Add immutable content-addressed Parquet dataset snapshots with SHA-256 manifests and integrity checks.
 - [ ] Complete point-in-time dataset snapshots once historical bar-availability semantics are established.
 - [x] Add an initial point-in-time regime-conditioned descriptive research summary for externally supplied labels.
-- [ ] Add causal regime detection and statistical/model peer-review criteria.
+- [ ] Add causal regime detection.
+- [x] Add deterministic specialist-specific quantitative peer-review criteria with recorded challenges and concerns.
 - [x] Add point-in-time regime mean comparisons with HAC-robust omnibus and pairwise inference plus multiple-testing correction.
 - [x] Add per-market mean-return hypothesis tests with configurable family-wise/FDR p-value correction.
 - [x] Add Newey-West HAC standard errors for mean-return inference, with configurable lag bandwidth and multiple-testing correction.
