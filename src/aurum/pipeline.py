@@ -72,14 +72,50 @@ def symbol_from_source(source_file: str) -> str:
     return "UNKNOWN"
 
 
-def load_tabular_files() -> pd.DataFrame:
-    """Load CSV, gzip-compressed CSV, and Parquet files recursively."""
+def discover_tabular_sources() -> dict[str, list[Path]]:
+    """Inventory supported raw files by market without loading their contents."""
+    sources = {symbol: [] for symbol in sorted(EXPECTED_SYMBOLS)}
+    unknown: list[str] = []
+    for path in sorted(RAW_DIR.rglob("*")):
+        if not path.is_file():
+            continue
+        name = path.name.lower()
+        if not name.endswith((".csv", ".csv.gz", ".parquet", ".pq")):
+            continue
+        relative_source = str(path.relative_to(RAW_DIR))
+        symbol = symbol_from_source(relative_source)
+        if symbol not in EXPECTED_SYMBOLS:
+            unknown.append(relative_source)
+        else:
+            sources[symbol].append(path)
+    if unknown:
+        raise RuntimeError(
+            "Unrecognized market source files: " + ", ".join(unknown)
+        )
+    missing = [symbol for symbol, paths in sources.items() if not paths]
+    if missing:
+        raise RuntimeError(
+            "Missing expected market source files: " + ", ".join(missing)
+        )
+    return sources
+
+
+def load_tabular_files(symbol: str | None = None) -> pd.DataFrame:
+    """Load raw files, optionally restricting memory use to one market."""
     frames: list[pd.DataFrame] = []
     for path in sorted(RAW_DIR.rglob("*")):
         if not path.is_file():
             continue
         name = path.name.lower()
         suffix = path.suffix.lower()
+        if not name.endswith((".csv", ".csv.gz", ".parquet", ".pq")):
+            continue
+        relative_source = str(path.relative_to(RAW_DIR))
+        source_symbol = symbol_from_source(relative_source)
+        if symbol is not None and source_symbol != symbol.upper():
+            continue
+        if source_symbol not in EXPECTED_SYMBOLS:
+            continue
         try:
             if name.endswith((".csv", ".csv.gz")):
                 frame = pd.read_csv(path, compression="infer")
@@ -87,9 +123,8 @@ def load_tabular_files() -> pd.DataFrame:
                 frame = pd.read_parquet(path)
             else:
                 continue
-            relative_source = str(path.relative_to(RAW_DIR))
             frame["source_file"] = relative_source
-            frame["symbol"] = symbol_from_source(relative_source)
+            frame["symbol"] = source_symbol
             LOG.info(
                 "Loaded %s: %s rows, columns=%s",
                 relative_source,
@@ -101,13 +136,13 @@ def load_tabular_files() -> pd.DataFrame:
             LOG.exception("Could not read %s", path)
             raise
     if not frames:
-        raise RuntimeError("No supported CSV, CSV.GZ, or Parquet files found in the MEGA download.")
+        label = f" for {symbol.upper()}" if symbol else ""
+        raise RuntimeError(f"No supported CSV, CSV.GZ, or Parquet files found{label}.")
     return pd.concat(frames, ignore_index=True, sort=False)
 
 
 def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Normalize OHLCV data and calculate indicators independently per symbol."""
-    frame = frame.copy()
     frame.columns = [str(column).strip().lower().replace(" ", "_") for column in frame.columns]
     aliases = {
         "timestamp": "date",
@@ -275,33 +310,82 @@ def main() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    data = load_tabular_files()
-    analyzed, summary = normalize_and_analyze(data)
-    if summary["missing_expected_symbols"]:
-        raise RuntimeError(
-            "Missing expected markets after ingestion: "
-            + ", ".join(summary["missing_expected_symbols"])
-            + ". Check source CSV date columns and downloaded files."
+    source_inventory = discover_tabular_sources()
+    market_summaries: dict[str, dict[str, Any]] = {}
+    dataset_snapshots: dict[str, dict[str, Any]] = {}
+    source_files: list[str] = []
+    columns: list[str] = []
+    total_rows = 0
+    pit_rows = 0
+    non_pit_rows = 0
+    availability_bases: dict[str, int] = {}
+    market_dataset_dir = PROCESSED_DIR / "markets"
+    market_dataset_dir.mkdir(parents=True, exist_ok=True)
+
+    for symbol in sorted(EXPECTED_SYMBOLS):
+        raw_market = load_tabular_files(symbol)
+        analyzed, market_summary = normalize_and_analyze(raw_market)
+        if market_summary["unknown_symbol_rows"]:
+            raise RuntimeError(
+                f"Unclassified rows found while processing {symbol}: "
+                + ", ".join(market_summary["unknown_source_files"])
+            )
+        if set(market_summary["symbols"]) != {symbol}:
+            raise RuntimeError(
+                f"Expected only {symbol} in its source partition; found "
+                f"{market_summary['symbols']}"
+            )
+        parquet_path = market_dataset_dir / f"{symbol.lower()}.parquet"
+        analyzed.to_parquet(parquet_path, index=False)
+        dataset_snapshots[symbol] = create_dataset_snapshot(
+            parquet_path,
+            PROCESSED_DIR / "snapshots" / symbol.lower(),
+            row_count=len(analyzed),
+            symbols=[symbol],
+            columns=list(analyzed.columns),
         )
-    if summary["unknown_symbol_rows"]:
-        raise RuntimeError(
-            f"Found {summary['unknown_symbol_rows']} rows from unrecognized market files: "
-            + ", ".join(summary["unknown_source_files"])
-            + ". Refusing to mix unclassified data into the six-market dataset."
+        market_summaries.update(market_summary["market_summaries"])
+        source_files.extend(market_summary["sources"])
+        columns = list(analyzed.columns)
+        total_rows += len(analyzed)
+        pit_summary = market_summary["point_in_time_availability"] or {}
+        pit_rows += int(pit_summary.get("pit_eligible_rows", 0))
+        non_pit_rows += int(pit_summary.get("non_pit_rows", 0))
+        for basis, count in pit_summary.get("availability_basis_counts", {}).items():
+            availability_bases[basis] = availability_bases.get(basis, 0) + int(count)
+        LOG.info(
+            "Normalized %s independently: %s rows from %s files",
+            symbol,
+            len(analyzed),
+            len(source_inventory[symbol]),
         )
-    parquet_path = PROCESSED_DIR / "market_data.parquet"
-    analyzed.to_parquet(parquet_path, index=False)
-    snapshot_manifest = create_dataset_snapshot(
-        parquet_path,
-        PROCESSED_DIR / "snapshots",
-        row_count=len(analyzed),
-        symbols=summary["symbols"],
-        columns=list(analyzed.columns),
-    )
-    summary["dataset_snapshot"] = snapshot_manifest
+        del raw_market, analyzed
+        import gc
+        gc.collect()
+
+    symbols = sorted(market_summaries)
+    summary = {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "rows": total_rows,
+        "symbols": symbols,
+        "missing_expected_symbols": sorted(EXPECTED_SYMBOLS - set(symbols)),
+        "unknown_symbol_rows": 0,
+        "unknown_source_files": [],
+        "market_summaries": market_summaries,
+        "columns": columns,
+        "sources": sorted(set(source_files)),
+        "dataset_snapshots": dataset_snapshots,
+        "point_in_time_availability": {
+            "rows": total_rows,
+            "pit_eligible_rows": pit_rows,
+            "non_pit_rows": non_pit_rows,
+            "availability_basis_counts": availability_bases,
+            "strict_pit_ready": bool(total_rows > 0 and pit_rows == total_rows),
+        },
+    }
     phase_a_reports = run_phase_a_reports(
-        summary["symbols"],
-        market_data=ParquetMarketDataProvider(parquet_path),
+        symbols,
+        market_data=ParquetMarketDataProvider(market_dataset_dir),
         report_dir=REPORT_DIR / "phase_a",
         audit_database=REPORT_DIR / "aurum_audit.sqlite",
     )
