@@ -61,15 +61,10 @@ def build_research_report(
         "supervisor_decision": decision.model_dump(mode="json"),
         "evidence_register": evidence,
         "report_status": (
-            "requires_human_review"
-            if decision.requires_human_review
-            else "research_summary_ready"
+            "requires_human_review" if decision.requires_human_review else "research_summary_ready"
         ),
         "limitations": sorted(
-            {
-                limitation
-                for analysis in analyses
-                for limitation in analysis.limitations
+            {limitation for analysis in analyses for limitation in analysis.limitations}
             }
         ),
         "disclaimer": (
