@@ -46,17 +46,24 @@ class ParquetMarketDataProvider:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
+        self._cached_frame: pd.DataFrame | None = None
 
     def load(self, market: str) -> pd.DataFrame:
         if not self.path.is_file():
             raise FileNotFoundError(f"Market dataset not found: {self.path}")
-        frame = pd.read_parquet(self.path)
-        frame.columns = [str(column).strip().lower() for column in frame.columns]
-        if "symbol" not in frame.columns:
-            raise ValueError("Parquet market dataset must contain a symbol column")
-        selected = frame.loc[frame["symbol"].astype(str).str.upper() == market.upper()].copy()
+        if self._cached_frame is None:
+            frame = pd.read_parquet(self.path)
+            frame.columns = [str(column).strip().lower() for column in frame.columns]
+            if "symbol" not in frame.columns:
+                raise ValueError("Parquet market dataset must contain a symbol column")
+            self._cached_frame = frame
+        selected = self._cached_frame.loc[
+            self._cached_frame["symbol"].astype(str).str.upper() == market.upper()
+        ].copy()
         if selected.empty:
-            available = sorted(frame["symbol"].dropna().astype(str).str.upper().unique())
+            available = sorted(
+                self._cached_frame["symbol"].dropna().astype(str).str.upper().unique()
+            )
             raise ValueError(
                 f"No candles found for {market.upper()}; available markets: {available}"
             )
@@ -121,54 +128,41 @@ class DataQualityAgent(_MarketAgent):
         frame = self.provider.load(task.market)
         frame.columns = [str(column).strip().lower() for column in frame.columns]
         missing = sorted(_REQUIRED_OHLCV - set(frame.columns))
-        issues: list[str] = []
         if missing:
-            issues.append(f"Missing OHLCV columns: {', '.join(missing)}")
-        if "date" not in frame.columns and "timestamp" not in frame.columns:
-            issues.append("Missing date/timestamp column")
-        if not missing and {"date", "timestamp"}.intersection(frame.columns):
-            for column in _REQUIRED_OHLCV:
-                frame[column] = pd.to_numeric(frame[column], errors="coerce")
-                if frame[column].isna().any():
-                    issues.append(f"{column} contains null or non-numeric values")
-            date_column = "date" if "date" in frame.columns else "timestamp"
-            dates = pd.to_datetime(frame[date_column], utc=True, errors="coerce")
-            if dates.isna().any():
-                issues.append("Date column contains invalid timestamps")
-            if dates.duplicated().any():
-                issues.append("Duplicate candle timestamps detected")
-            if not dates.is_monotonic_increasing:
-                issues.append("Candle timestamps are not sorted ascending")
-            if not missing:
-                invalid_ohlc = (
-                    (frame["high"] < frame[["open", "close", "low"]].max(axis=1))
-                    | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))
-                    | (frame["volume"] < 0)
-                )
-                if invalid_ohlc.any():
-                    issues.append(f"{int(invalid_ohlc.sum())} candles violate OHLCV constraints")
-
-        now = datetime.now(UTC)
-        observed = None
-        if "date" in frame.columns or "timestamp" in frame.columns:
-            col = "date" if "date" in frame.columns else "timestamp"
-            parsed = pd.to_datetime(frame[col], utc=True, errors="coerce").dropna()
-            if not parsed.empty:
-                observed = parsed.max().to_pydatetime()
+            raise ValueError(f"Market data is missing required OHLCV columns: {missing}")
+        date_column = "date" if "date" in frame.columns else "timestamp"
+        if date_column not in frame.columns:
+            raise ValueError("Market data requires date or timestamp")
+        frame[date_column] = pd.to_datetime(frame[date_column], utc=True, errors="coerce")
+        for column in _REQUIRED_OHLCV:
+            frame[column] = pd.to_numeric(frame[column], errors="coerce")
+        invalid = int(frame[[date_column, *_REQUIRED_OHLCV]].isna().any(axis=1).sum())
+        duplicates = int(frame[date_column].duplicated().sum())
+        unsorted = not frame[date_column].is_monotonic_increasing
+        invalid_bounds = int(
+            ((frame["high"] < frame[["open", "close", "low"]].max(axis=1))
+             | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))).sum()
+        )
+        negative_volume = int((frame["volume"] < 0).sum())
+        passed = invalid == 0 and duplicates == 0 and not unsorted and invalid_bounds == 0 and negative_volume == 0
+        observed = frame[date_column].max()
         evidence = EvidenceItem(
             evidence_id=f"data-quality:{task.market.upper()}:{task.task_id}",
-            source="injected_market_data_provider",
-            claim=f"Validated {len(frame)} candle rows for {task.market.upper()}; "
-            f"{len(issues)} data-quality issue(s) found.",
-            observed_at=observed,
-            available_at=now,
+            source="normalized_market_dataset",
+            claim=(
+                f"rows={len(frame)}; invalid_rows={invalid}; duplicate_timestamps={duplicates}; "
+                f"timestamps_unsorted={unsorted}; invalid_candle_bounds={invalid_bounds}; "
+                f"negative_volume={negative_volume}"
+            ),
+            observed_at=observed.to_pydatetime() if pd.notna(observed) else None,
+            available_at=datetime.now(UTC),
             data_ref=f"market:{task.market.upper()}",
-            methodology="OHLCV schema, timestamp, duplicate, ordering, and candle-bound checks.",
+            methodology="Deterministic OHLCV schema, timestamp, duplicate, order, and bounds checks.",
         )
-        stance = (
-            Stance.INSUFFICIENT_DATA
-            if missing or not len(frame)
-            else (Stance.MIXED if issues else Stance.NEUTRAL)
+        stance = Stance.NEUTRAL if passed else Stance.MIXED
+        summary = (
+            f"Data quality for {task.market.upper()}: {'passed' if passed else 'issues found'} "
+            f"across {len(frame)} rows."
         )
         return AgentAnalysis(
             task_id=task.task_id,
@@ -177,27 +171,27 @@ class DataQualityAgent(_MarketAgent):
             phase=ResearchPhase.INTELLIGENCE,
             market=task.market.upper(),
             stance=stance,
-            summary=f"Data quality check processed {len(frame)} rows with {len(issues)} issue(s).",
+            summary=summary,
             findings=[
                 AgentFinding(
-                    finding_id=f"data-quality-finding:{task.task_id}",
-                    statement="Market data quality assessment completed.",
+                    finding_id=f"data-finding:{task.task_id}",
+                    statement=summary,
                     stance=stance,
                     evidence_ids=[evidence.evidence_id],
-                    caveats=issues,
+                    caveats=["Quality checks do not prove source accuracy or completeness."],
                 )
             ],
             evidence=[evidence],
-            confidence=1.0 if not issues else max(0.2, 1.0 - 0.15 * len(issues)),
-            limitations=issues,
+            confidence=0.9 if passed else 0.4,
+            limitations=[] if passed else ["One or more deterministic data-quality checks failed."],
         )
 
 
 class TechnicalAnalysisAgent(_MarketAgent):
-    """Calculate transparent trend, RSI, and realized-volatility summaries."""
+    """Calculate basic descriptive indicators from normalized OHLCV history."""
 
     agent_id = "technical"
-    agent_name = "Technical Agent"
+    agent_name = "Technical Analysis Agent"
 
     def __init__(self, provider: MarketDataProvider) -> None:
         self.provider = provider
@@ -207,11 +201,9 @@ class TechnicalAnalysisAgent(_MarketAgent):
             raise ValueError("Technical Agent requires task.market")
         frame = self.provider.load(task.market)
         frame.columns = [str(column).strip().lower() for column in frame.columns]
-        if not _REQUIRED_OHLCV.issubset(frame.columns) or not (
-            {"date", "timestamp"} & set(frame.columns)
-        ):
-            raise ValueError("Technical Agent requires date/timestamp and complete OHLCV columns")
         date_column = "date" if "date" in frame.columns else "timestamp"
+        if date_column not in frame.columns or "close" not in frame.columns:
+            raise ValueError("Technical Agent requires a timestamp and close column")
         frame[date_column] = pd.to_datetime(frame[date_column], utc=True, errors="coerce")
         frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
         frame = frame.dropna(subset=[date_column, "close"]).sort_values(date_column)
