@@ -10,7 +10,6 @@ from aurum.agents.contracts import (
     Stance,
 )
 
-
 _ACTIONABLE_REVIEWS = {ReviewVerdict.BLOCK, ReviewVerdict.REQUEST_EVIDENCE}
 
 
