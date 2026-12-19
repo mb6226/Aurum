@@ -18,7 +18,7 @@
 - [ ] Complete production market-data provider integration for all six M1 markets.
 - [ ] Complete production-grade Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
 - [ ] Enable independent analysis, peer review, rebuttal, and Supervisor escalation for Phase A tasks.
-- [ ] Build provider interfaces and one initial market-data adapter.
+- [x] Build provider interfaces and an initial Parquet market-data adapter for the pipeline dataset.
 - [ ] Add timestamp, currency, timezone, and data-quality validation.
 - [ ] Implement market overview and event/news summaries.
 - [ ] Add technical and macro analysis services.
