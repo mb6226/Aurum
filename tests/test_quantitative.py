@@ -203,9 +203,7 @@ def test_stationarity_diagnostics_reject_insufficient_or_constant_series() -> No
 
 
 def test_historical_availability_is_unknown_without_source_evidence() -> None:
-    frame = pd.DataFrame(
-        {"date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC")}
-    )
+    frame = pd.DataFrame({"date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC")})
     annotated = annotate_point_in_time_availability(frame)
     summary = availability_quality_summary(annotated)
 
@@ -220,9 +218,7 @@ def test_source_availability_requires_explicit_semantics_to_be_pit_eligible() ->
     frame = pd.DataFrame(
         {
             "date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC"),
-            "available_at": pd.date_range(
-                "2026-01-01T00:01:00Z", periods=2, freq="min", tz="UTC"
-            ),
+            "available_at": pd.date_range("2026-01-01T00:01:00Z", periods=2, freq="min", tz="UTC"),
         }
     )
     unverified = annotate_point_in_time_availability(frame)
