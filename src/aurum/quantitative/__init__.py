@@ -9,7 +9,6 @@ from aurum.quantitative.agents import (
     VolatilityAgent,
 )
 from aurum.quantitative.phase_b import build_phase_b_agents
-from aurum.quantitative.snapshots import create_dataset_snapshot
 from aurum.quantitative.research import (
     ExperimentConfig,
     HypothesisRegistry,
@@ -19,6 +18,7 @@ from aurum.quantitative.research import (
     prepare_point_in_time_returns,
     rolling_volatility,
 )
+from aurum.quantitative.snapshots import create_dataset_snapshot
 
 __all__ = [
     "AnomalyDetectionAgent",
