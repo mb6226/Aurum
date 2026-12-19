@@ -17,7 +17,7 @@ PRICE_COLUMNS = {"open", "high", "low", "close", "volume"}
 
 
 def load_tabular_files() -> pd.DataFrame:
-    """Load CSV and Parquet files from the downloaded MEGA folder."""
+    """Load CSV, gzip-compressed CSV, and Parquet files from the downloaded MEGA folder."""
     frames: list[pd.DataFrame] = []
     for path in sorted(RAW_DIR.rglob("*")):
         if not path.is_file():
@@ -36,7 +36,9 @@ def load_tabular_files() -> pd.DataFrame:
             LOG.exception("Could not read %s", path)
             raise
     if not frames:
-        raise RuntimeError("No CSV or Parquet files found in the MEGA download.")
+        raise RuntimeError(
+            "No supported CSV, CSV.GZ, or Parquet files found in the MEGA download."
+        )
     return pd.concat(frames, ignore_index=True, sort=False)
 
 
@@ -44,7 +46,12 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Normalize common OHLCV columns and calculate baseline indicators."""
     frame = frame.copy()
     frame.columns = [str(column).strip().lower().replace(" ", "_") for column in frame.columns]
-    aliases = {"timestamp": "date", "datetime": "date", "time": "date", "adj_close": "close"}
+    aliases = {
+        "timestamp": "date",
+        "datetime": "date",
+        "time": "date",
+        "adj_close": "close",
+    }
     rename_columns = {key: value for key, value in aliases.items() if key in frame.columns}
     frame = frame.rename(columns=rename_columns)
     if "date" in frame.columns:
