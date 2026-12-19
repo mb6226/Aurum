@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
+
 import pandas as pd
 
 from aurum.agents.contracts import (
@@ -134,7 +135,9 @@ class _QuantitativeAgent:
             rationale=(
                 "Quantitative finding contains unresolved evidence references."
                 if dangling
-                else "Evidence references resolve; methodology remains subject to independent review."
+                else (
+                    "Evidence references resolve; methodology remains subject to independent review."
+                )
             ),
             missing_evidence=dangling,
         )
@@ -180,7 +183,8 @@ class TimeSeriesAgent(_QuantitativeAgent):
             evidence.append(self._evidence(
                 task, group, "lag1_autocorrelation",
                 f"observations={len(values)}; lag1_autocorrelation={lag1}",
-                "Sample lag-1 autocorrelation of ordered one-period returns; no stationarity claim.",
+                "Sample lag-1 autocorrelation of ordered one-period returns; "
+                "no stationarity claim.",
                 str(symbol),
             ))
             details.append(f"{symbol} n={len(values)} lag1_autocorr={lag1:.5g}")
@@ -188,8 +192,12 @@ class TimeSeriesAgent(_QuantitativeAgent):
             task,
             "Time-series dependence diagnostics: " + "; ".join(details),
             evidence,
-            caveats=["Lag-1 autocorrelation alone does not establish stationarity or predictability."],
-            limitations=["ADF/KPSS stationarity tests and structural-break diagnostics are not implemented."],
+            caveats=[
+                "Lag-1 autocorrelation alone does not establish stationarity or predictability."
+            ],
+            limitations=[
+                "ADF/KPSS stationarity tests and structural-break diagnostics are not implemented."
+            ],
         )
 
 
@@ -246,7 +254,11 @@ class CorrelationAgent(_QuantitativeAgent):
         for left_index, left in enumerate(matrix.columns):
             for right in matrix.columns[left_index + 1:]:
                 value = matrix.loc[left, right]
-                pairs.append(f"{left}/{right}={value:.5g}" if pd.notna(value) else f"{left}/{right}=insufficient")
+                pairs.append(
+                    f"{left}/{right}={value:.5g}"
+                    if pd.notna(value)
+                    else f"{left}/{right}=insufficient"
+                )
         evidence.append(self._evidence(
             task, returns, "aligned_return_correlations",
             f"minimum_overlap={self.minimum_overlap}; pairwise_correlations={pairs}",
@@ -254,9 +266,12 @@ class CorrelationAgent(_QuantitativeAgent):
         ))
         return self._analysis(
             task,
-            "Cross-market return correlations: " + ("; ".join(pairs) if pairs else "no eligible market pairs"),
+            "Cross-market return correlations: "
+            + ("; ".join(pairs) if pairs else "no eligible market pairs"),
             evidence,
-            caveats=["Correlation is sample-dependent and does not imply causation or stable diversification."],
+            caveats=[
+                "Correlation is sample-dependent and does not imply causation or stable diversification."
+            ],
         )
 
 
@@ -281,14 +296,17 @@ class AnomalyDetectionAgent(_QuantitativeAgent):
             latest_score = group["robust_z_score"].iloc[-1]
             evidence.append(self._evidence(
                 task, group, "robust_return_anomalies",
-                f"window={self.window}; threshold={self.threshold}; flagged_count={len(flagged)}; latest_score={latest_score}",
+                f"window={self.window}; threshold={self.threshold}; "
+                f"flagged_count={len(flagged)}; latest_score={latest_score}",
                 "Trailing median/MAD robust score; baseline excludes the current observation.",
                 str(symbol),
             ))
             details.append(f"{symbol} anomalies={len(flagged)} latest_score={latest_score:.5g}")
         return self._analysis(
             task, "Robust return anomaly screen: " + "; ".join(details), evidence,
-            caveats=["Flags are screening alerts; inspect source data and market events before interpretation."],
+            caveats=[
+                "Flags are screening alerts; inspect source data and market events before interpretation."
+            ],
         )
 
 
@@ -305,7 +323,8 @@ class QuantResearchAgent(_QuantitativeAgent):
             task, returns, "research_overview",
             f"markets={stats['symbol'].tolist()}; observations={stats['observations'].to_dict()}; "
             f"anomalies={int(anomaly['is_anomaly'].sum())}",
-            "Research overview combining descriptive statistics, trailing volatility, and robust anomaly screening.",
+            "Research overview combining descriptive statistics, trailing volatility, "
+            "and robust anomaly screening.",
         )]
         latest_vol = vol.groupby("symbol")["volatility"].last().to_dict()
         summary = (
@@ -315,6 +334,11 @@ class QuantResearchAgent(_QuantitativeAgent):
         )
         return self._analysis(
             task, summary, evidence,
-            caveats=["This is exploratory descriptive research, not a validated predictive model."],
-            limitations=["No hypothesis significance testing, model fitting, or out-of-sample validation is performed."],
+            caveats=[
+                "This is exploratory descriptive research, not a validated predictive model."
+            ],
+            limitations=[
+                "No hypothesis significance testing, model fitting, or out-of-sample "
+                "validation is performed."
+            ],
         )
