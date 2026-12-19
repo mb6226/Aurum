@@ -17,8 +17,8 @@ from aurum.quantitative.research import (
     descriptive_statistics,
     detect_return_anomalies,
     prepare_point_in_time_returns,
-    rolling_volatility,
     regime_conditioned_statistics,
+    rolling_volatility,
     stationarity_diagnostics,
 )
 from aurum.quantitative.snapshots import create_dataset_snapshot
