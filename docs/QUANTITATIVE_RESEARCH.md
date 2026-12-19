@@ -24,6 +24,8 @@ The function rejects missing or invalid required values, duplicate market/timest
 
 These are descriptive research features, not forecasts or trading signals. The anomaly detector is a screening cue and requires contextual review.
 
+- stationarity_diagnostics: complementary Augmented Dickey-Fuller (ADF) and KPSS tests per market. ADF uses a unit-root null; KPSS uses a level-stationarity null. The joint interpretation is conservative and may be inconclusive. The function enforces minimum sample size and rejects constant/non-finite series. Test outcomes are diagnostics, not proof of stationarity.
+
 ## Immutable dataset snapshots
 
 The ingestion pipeline stores a content-addressed copy of each processed Parquet dataset under
@@ -54,6 +56,7 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
         correlation_matrix,
         rolling_volatility,
         detect_return_anomalies,
+    stationarity_diagnostics,
     )
 
     returns = prepare_point_in_time_returns(point_in_time_prices)
@@ -61,6 +64,7 @@ HypothesisRegistry persists experiment specifications and result JSON in SQLite.
     correlations = correlation_matrix(returns, minimum_overlap=30)
     volatility = rolling_volatility(returns, window=60)
     anomalies = detect_return_anomalies(returns, window=120, threshold=4.5)
+    stationarity = stationarity_diagnostics(returns, minimum_observations=50)
 
     config = ExperimentConfig(
         experiment_id="cross-asset-volatility-001",
@@ -114,4 +118,4 @@ Example:
 
 ## Not implemented yet
 
-This is an initial quantitative agent layer, not a complete Quant Research Platform. Statistical significance testing, ADF/KPSS stationarity diagnostics, regime-conditioned research, feature stores, model training, walk-forward validation, and backtesting with realistic costs remain future work. No strategy should be considered validated based on these descriptive primitives alone.
+This is an initial quantitative agent layer, not a complete Quant Research Platform. Regime-conditioned research, feature stores, model training, walk-forward validation, and backtesting with realistic costs remain future work. The initial ADF/KPSS diagnostics are not a full multiple-testing-aware statistical validation framework. No strategy should be considered validated based on these descriptive primitives alone.
