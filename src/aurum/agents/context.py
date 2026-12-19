@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Protocol
 
 from pydantic import Field
@@ -105,7 +105,6 @@ class NewsAgent(_EvidenceAgent):
             )
             for record in records
         ]
-        now = datetime.now(UTC)
         stance = Stance.NEUTRAL if records else Stance.INSUFFICIENT_DATA
         summary = (
             f"Collected {len(records)} source-attributed news item(s) for {task.market.upper()}. "
@@ -182,7 +181,9 @@ class MacroAgent(_EvidenceAgent):
                     statement=summary,
                     stance=stance,
                     evidence_ids=[item.evidence_id for item in evidence],
-                    caveats=["Cross-series interpretation requires units, release calendars, and context."],
+                    caveats=[
+                        "Cross-series interpretation requires units, release calendars, and context."
+                    ],
                 )
             ],
             evidence=evidence,
