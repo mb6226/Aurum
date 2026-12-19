@@ -136,6 +136,5 @@ async def test_all_phase_a_agents_execute_peer_review_and_audit(tmp_path) -> Non
         "market_regime",
     }
     assert all(
-        review["reviewer_agent_id"] != review["target_agent_id"]
-        for review in artifacts["reviews"]
+        review["reviewer_agent_id"] != review["target_agent_id"] for review in artifacts["reviews"]
     )
