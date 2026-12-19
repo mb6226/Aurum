@@ -97,7 +97,9 @@ async def test_event_agent_peer_review_checks_evidence_references() -> None:
     agent = EventDetectionAgent(StubNewsProvider([make_record()]))
     analysis = await agent.analyze(make_task())
 
-    review = await agent.review(make_task(), analysis)
+    target = analysis.model_copy(update={"agent_id": "news", "agent_name": "News Agent"})
+    review = await agent.review(make_task(), target)
 
     assert review.verdict.value == "accept"
     assert review.reviewer_agent_id == "event_detection"
+    assert review.target_agent_id == "news"
