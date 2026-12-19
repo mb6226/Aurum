@@ -134,7 +134,10 @@ class EventDetectionAgent:
                 observed_at=event.published_at,
                 available_at=event.retrieved_at,
                 data_ref=event.url,
-                methodology="Deterministic keyword taxonomy; classification is a review cue, not verified causality.",
+                methodology=(
+                    "Deterministic keyword taxonomy; classification is a review cue, "
+                    "not verified causality."
+                ),
             )
             for event in events
         ]
