@@ -21,6 +21,7 @@ Aurum is a multi-agent financial intelligence, quantitative research, and invest
 
 - Data Agent
 - News Agent
+- Event Detection Agent
 - Macro Agent
 - Technical Agent
 - Fundamental Agent
@@ -119,7 +120,7 @@ LLMs may summarize documents, extract claims, explain computed metrics, and coor
 
 The six initial M1 markets are DJ30, EURUSD, USDINDEX, WTI, XAUUSD, and BTCUSD. M1 source data must be retained; higher timeframes should be derived as additional views, not replacements.
 
-The initial Phase A composition currently instantiates seven deterministic specialists: Data, News, Macro, Technical, Sentiment, Market Regime, and Fundamental. The Fundamental Agent uses explicit asset-class applicability rather than applying equity valuation ratios to every instrument:
+The initial Phase A composition currently instantiates eight deterministic specialists: Data, News, Event Detection, Macro, Technical, Sentiment, Market Regime, and Fundamental. Event Detection applies a transparent keyword taxonomy to source-attributed news, retains matched terms and point-in-time timestamps, and never infers market direction or causality. The Fundamental Agent uses explicit asset-class applicability rather than applying equity valuation ratios to every instrument:
 
 | Market | Initial asset class |
 |---|---|
