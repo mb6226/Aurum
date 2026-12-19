@@ -98,3 +98,19 @@ def test_normalized_legacy_m1_data_is_not_marked_point_in_time_ready() -> None:
     assert not analyzed["pit_eligible"].any()
     assert summary["point_in_time_availability"]["strict_pit_ready"] is False
     assert summary["point_in_time_availability"]["non_pit_rows"] == 3
+
+
+
+def test_normalization_reports_unrecognized_market_sources() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=2, freq="min", tz="UTC"),
+            "close": [10.0, 11.0],
+            "symbol": ["UNKNOWN", "UNKNOWN"],
+            "source_file": ["M1/UNMAPPED_M1_2026.csv.gz"] * 2,
+        }
+    )
+    _, summary = normalize_and_analyze(frame)
+
+    assert summary["unknown_symbol_rows"] == 2
+    assert summary["unknown_source_files"] == ["M1/UNMAPPED_M1_2026.csv.gz"]
