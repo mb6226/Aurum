@@ -11,7 +11,6 @@ from aurum.agents.market import (
     TechnicalAnalysisAgent,
 )
 
-
 def sample_market(rows: int = 80) -> pd.DataFrame:
     start = datetime(2026, 1, 1, tzinfo=UTC)
     close = [100.0 + index * 0.2 for index in range(rows)]
@@ -25,7 +24,6 @@ def sample_market(rows: int = 80) -> pd.DataFrame:
             "volume": [10.0] * rows,
         }
     )
-
 
 @pytest.mark.asyncio
 async def test_data_quality_agent_validates_market_candles() -> None:
@@ -44,7 +42,6 @@ async def test_data_quality_agent_validates_market_candles() -> None:
     assert result.evidence[0].data_ref == "market:EURUSD"
     assert result.limitations == []
 
-
 @pytest.mark.asyncio
 async def test_data_quality_agent_flags_invalid_ohlcv() -> None:
     frame = sample_market()
@@ -61,7 +58,6 @@ async def test_data_quality_agent_flags_invalid_ohlcv() -> None:
 
     assert result.stance == Stance.MIXED
     assert any("OHLCV constraints" in issue for issue in result.limitations)
-
 
 @pytest.mark.asyncio
 async def test_technical_agent_calculates_indicators_and_evidence() -> None:
@@ -81,7 +77,6 @@ async def test_technical_agent_calculates_indicators_and_evidence() -> None:
     assert result.evidence[0].methodology
     assert result.evidence[0].available_at >= result.evidence[0].observed_at
 
-
 @pytest.mark.asyncio
 async def test_technical_agent_declines_short_history() -> None:
     provider = InMemoryMarketDataProvider({"WTI": sample_market(12)})
@@ -97,7 +92,6 @@ async def test_technical_agent_declines_short_history() -> None:
     assert result.stance == Stance.INSUFFICIENT_DATA
     assert result.confidence == 0.0
 
-
 def test_parquet_provider_loads_only_requested_market(tmp_path) -> None:
     eurusd = sample_market(30).assign(symbol="EURUSD")
     btcusd = sample_market(45).assign(symbol="BTCUSD")
@@ -112,15 +106,12 @@ def test_parquet_provider_loads_only_requested_market(tmp_path) -> None:
     assert loaded["date"].is_monotonic_increasing
     assert {"open", "high", "low", "close", "volume"}.issubset(loaded.columns)
 
-
 def test_parquet_provider_fails_for_unavailable_market(tmp_path) -> None:
     path = tmp_path / "market_data.parquet"
     sample_market(20).assign(symbol="DJ30").to_parquet(path, index=False)
 
     with pytest.raises(ValueError, match="No candles found for XAUUSD"):
         ParquetMarketDataProvider(path).load("XAUUSD")
-
-
 
 def test_parquet_provider_loads_market_partition_from_directory(tmp_path) -> None:
     dataset_dir = tmp_path / "markets"
