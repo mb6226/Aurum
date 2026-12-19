@@ -26,7 +26,7 @@ def test_indicators_are_calculated_per_symbol() -> None:
         }
     )
     analyzed, summary = normalize_and_analyze(frame)
-    assert analyzed.groupby("symbol")["return_1"].first().isna().all()
+    assert analyzed.groupby("symbol")["return_1"].nth(0).isna().all()
     assert summary["symbols"] == ["AAA", "BBB"]
     assert summary["market_summaries"]["AAA"]["rows"] == 6
 
