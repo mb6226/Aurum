@@ -92,3 +92,30 @@ def test_six_initial_markets_have_explicit_asset_class_mappings() -> None:
 async def test_fundamental_agent_rejects_unknown_market() -> None:
     with pytest.raises(ValueError, match="No asset-class mapping"):
         await FundamentalAgent(StubFundamentalProvider([])).analyze(make_task("UNKNOWN"))
+
+
+def test_fundamental_record_requires_applicability_scope() -> None:
+    with pytest.raises(ValueError, match="must declare asset_classes or markets"):
+        FundamentalRecord(
+            observation_id="unscoped",
+            metric="price_earnings",
+            value=20.0,
+            unit="multiple",
+            source="test",
+            observed_at=datetime(2026, 12, 18, tzinfo=UTC),
+            available_at=datetime(2026, 12, 19, tzinfo=UTC),
+        )
+
+
+def test_fundamental_record_rejects_lookahead_availability() -> None:
+    with pytest.raises(ValueError, match="available_at cannot be earlier"):
+        FundamentalRecord(
+            observation_id="future",
+            metric="inventory_change",
+            value=-2.1,
+            unit="million_barrels",
+            source="test",
+            observed_at=datetime(2026, 12, 19, tzinfo=UTC),
+            available_at=datetime(2026, 12, 18, tzinfo=UTC),
+            asset_classes=[AssetClass.ENERGY],
+        )
