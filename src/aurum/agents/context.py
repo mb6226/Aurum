@@ -182,7 +182,8 @@ class MacroAgent(_EvidenceAgent):
                     stance=stance,
                     evidence_ids=[item.evidence_id for item in evidence],
                     caveats=[
-                        "Cross-series interpretation requires units, release calendars, and context."
+                        "Cross-series interpretation requires units, release timing, "
+                        "and context."
                     ],
                 )
             ],
