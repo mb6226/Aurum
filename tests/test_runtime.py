@@ -78,7 +78,7 @@ def test_runtime_runs_agents_reviews_and_persists_artifacts(tmp_path) -> None:
     assert decision.decision == "escalate_for_human_review"
     assert len(artifacts["analyses"]) == 2
     assert len(artifacts["reviews"]) == 2
-    assert len(artifacts["debate_rounds"]) == 1
+    assert len(artifacts["debate_rounds"]) == 1\n    assert len(artifacts["debate_rounds"][0]["rebuttals"]) == 2
     assert len(artifacts["supervisor_decisions"]) == 1
     assert all(
         item["reviewer_agent_id"] != item["target_agent_id"] for item in artifacts["reviews"]
