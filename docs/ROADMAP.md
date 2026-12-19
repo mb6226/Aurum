@@ -12,7 +12,7 @@
 
 **Goal:** produce reliable, source-aware market briefings.
 
-- [ ] Define asset, quote, candle, news, and macro data contracts.
+- [ ] Define asset, quote, candle, news, and macro data contracts.\n- [x] Add initial deterministic Data and Technical specialist implementations with evidence-backed outputs.\n- [ ] Complete production market-data provider integration for all six M1 markets.
 - [ ] Implement Data, News, Macro, Technical, Fundamental, Sentiment, and Market Regime specialists using the shared contracts.
 - [ ] Enable independent analysis, peer review, rebuttal, and Supervisor escalation for Phase A tasks.
 - [ ] Build provider interfaces and one initial market-data adapter.
