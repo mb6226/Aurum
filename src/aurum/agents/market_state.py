@@ -174,6 +174,7 @@ class MarketRegimeAgent(_EvidenceReviewAgent):
         if not required.issubset(frame.columns) or not ({"date", "timestamp"} & set(frame.columns)):
             raise ValueError("Market Regime Agent requires timestamp and high/low/close")
         date_col = "date" if "date" in frame.columns else "timestamp"
+        frame = frame[[date_col, "close", "high", "low"]].copy()
         frame[date_col] = pd.to_datetime(frame[date_col], utc=True, errors="coerce")
         for column in required:
             frame[column] = pd.to_numeric(frame[column], errors="coerce")
