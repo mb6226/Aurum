@@ -30,9 +30,7 @@ def summarize_consensus(
     leading = Stance(ranked[0][0])
     agreement = ranked[0][1] / len(analyses)
     contested = agreement < 0.6 or len(ranked) > 1
-    dissenters = [
-        analysis.agent_id for analysis in analyses if analysis.stance != leading
-    ]
+    dissenters = [analysis.agent_id for analysis in analyses if analysis.stance != leading]
     blocking_reviews = [
         f"{review.reviewer_agent_id}->{review.target_agent_id}: {review.verdict.value}"
         for review in (reviews or [])
