@@ -141,23 +141,23 @@ class _QuantitativeAgent:
                 "Check whether serial dependence and distributional assumptions are addressed.",
             ),
             "time_series": (
-                ("regular", "sampling regularity and missing intervals"),
+                "regular",
                 "Check whether sampling regularity, gaps, and structural breaks are addressed.",
             ),
             "volatility": (
-                ("annualiz", "volatility scale and annualization assumptions"),
+                "annualiz",
                 "Check whether volatility scaling, window choice, and clustering limitations are explicit.",
             ),
             "correlation": (
-                ("rolling", "correlation stability over time"),
+                "rolling",
                 "Check whether time-varying dependence and sample instability are acknowledged.",
             ),
             "anomaly_detection": (
-                ("source", "source-data quality and event context"),
+                "source",
                 "Check whether flagged observations are validated against source quality and event context.",
             ),
             "quant_research": (
-                ("out-of-sample", "out-of-sample validation and predictive limitations"),
+                "out-of-sample",
                 "Check whether predictive claims are separated from descriptive evidence and out-of-sample validation.",
             ),
         }
