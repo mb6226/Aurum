@@ -140,8 +140,10 @@ class DataQualityAgent(_MarketAgent):
         duplicates = int(frame[date_column].duplicated().sum())
         unsorted = not frame[date_column].is_monotonic_increasing
         invalid_bounds = int(
-            ((frame["high"] < frame[["open", "close", "low"]].max(axis=1))
-             | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))).sum()
+            (
+                (frame["high"] < frame[["open", "close", "low"]].max(axis=1))
+                | (frame["low"] > frame[["open", "close", "high"]].min(axis=1))
+            ).sum()
         )
         negative_volume = int((frame["volume"] < 0).sum())
         passed = (
