@@ -3,6 +3,8 @@ import pandas as pd
 from aurum.agents.market import InMemoryMarketDataProvider
 from aurum.pipeline import (
     EXPECTED_SYMBOLS,
+    discover_tabular_sources,
+    market_integrity_summary,
     normalize_and_analyze,
     run_phase_a_reports,
     symbol_from_source,
@@ -113,3 +115,55 @@ def test_normalization_reports_unrecognized_market_sources() -> None:
 
     assert summary["unknown_symbol_rows"] == 2
     assert summary["unknown_source_files"] == ["M1/UNMAPPED_M1_2026.csv.gz"]
+
+
+
+def test_market_integrity_summary_separates_potential_gaps_from_proven_missing_bars() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                [
+                    "2026-01-01T00:00:00Z",
+                    "2026-01-01T00:01:00Z",
+                    "2026-01-01T00:05:00Z",
+                    "2026-01-01T00:06:00Z",
+                ],
+                utc=True,
+            ),
+            "open": [10.0, 10.1, 10.2, 10.3],
+            "high": [10.5, 10.6, 10.7, 10.8],
+            "low": [9.5, 9.6, 9.7, 9.8],
+            "close": [10.2, 10.3, 10.4, 10.5],
+            "volume": [1.0, 1.0, 1.0, 1.0],
+        }
+    )
+
+    result = market_integrity_summary(frame)
+
+    assert result["interbar_intervals_over_one_minute"] == 1
+    assert result["largest_interbar_interval_seconds"] == 240.0
+    assert "potential gaps only" in result["gap_interpretation"]
+
+
+def test_discover_tabular_sources_groups_all_six_markets(tmp_path, monkeypatch) -> None:
+    import aurum.pipeline as pipeline
+
+    raw = tmp_path / "raw"
+    (raw / "M1").mkdir(parents=True)
+    (raw / "BTCUSD_M1").mkdir()
+    names = [
+        "DJ30_M1_2026.csv.gz",
+        "EURUSD_M1_2026.csv.gz",
+        "USDINDEX_M1_2026.csv.gz",
+        "WTI_M1_2026.csv.gz",
+        "XAUUSD_M1_2026.csv.gz",
+    ]
+    for name in names:
+        (raw / "M1" / name).touch()
+    (raw / "BTCUSD_M1" / "2026.csv.gz").touch()
+    monkeypatch.setattr(pipeline, "RAW_DIR", raw)
+
+    inventory = discover_tabular_sources()
+
+    assert set(inventory) == EXPECTED_SYMBOLS
+    assert all(len(paths) == 1 for paths in inventory.values())
