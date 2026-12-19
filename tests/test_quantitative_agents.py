@@ -1,7 +1,5 @@
 """Tests for Phase B quantitative specialist agents."""
 
-from datetime import UTC
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -13,7 +11,7 @@ from aurum.agents.runtime import ResearchRuntime
 from aurum.quantitative.phase_b import build_phase_b_agents
 
 
-def pit_market(seed: int, symbol: str) -> pd.DataFrame:
+def pit_market(seed: int) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     timestamps = pd.date_range("2025-01-01", periods=100, freq="min", tz="UTC")
     returns = rng.normal(0.0001, 0.001, size=len(timestamps))
@@ -32,8 +30,8 @@ def pit_market(seed: int, symbol: str) -> pd.DataFrame:
 @pytest.mark.asyncio
 async def test_phase_b_factory_builds_six_independent_quant_agents() -> None:
     provider = InMemoryMarketDataProvider({
-        "DJ30": pit_market(1, "DJ30"),
-        "XAUUSD": pit_market(2, "XAUUSD"),
+        "DJ30": pit_market(1),
+        "XAUUSD": pit_market(2),
     })
     agents = build_phase_b_agents(provider, ("DJ30", "XAUUSD"))
 
