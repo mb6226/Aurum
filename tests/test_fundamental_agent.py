@@ -4,8 +4,8 @@ import pytest
 
 from aurum.agents.contracts import ResearchPhase, ResearchTask, Stance
 from aurum.agents.fundamental import (
-    AssetClass,
     MARKET_ASSET_CLASSES,
+    AssetClass,
     FundamentalAgent,
     FundamentalRecord,
 )
