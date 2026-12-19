@@ -189,11 +189,18 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             ),
         }
     symbols_found = sorted(frame["symbol"].dropna().astype(str).unique().tolist())
+    unknown_rows = frame[~frame["symbol"].isin(EXPECTED_SYMBOLS)]
     summary = {
         "generated_at": datetime.now(UTC).isoformat(),
         "rows": int(len(frame)),
         "symbols": symbols_found,
         "missing_expected_symbols": sorted(EXPECTED_SYMBOLS - set(symbols_found)),
+        "unknown_symbol_rows": int(len(unknown_rows)),
+        "unknown_source_files": sorted(
+            unknown_rows["source_file"].dropna().astype(str).unique().tolist()
+        )
+        if "source_file" in unknown_rows
+        else [],
         "market_summaries": market_summaries,
         "columns": list(frame.columns),
         "point_in_time_availability": availability_quality_summary(frame)
@@ -275,6 +282,12 @@ def main() -> None:
             "Missing expected markets after ingestion: "
             + ", ".join(summary["missing_expected_symbols"])
             + ". Check source CSV date columns and downloaded files."
+        )
+    if summary["unknown_symbol_rows"]:
+        raise RuntimeError(
+            f"Found {summary['unknown_symbol_rows']} rows from unrecognized market files: "
+            + ", ".join(summary["unknown_source_files"])
+            + ". Refusing to mix unclassified data into the six-market dataset."
         )
     parquet_path = PROCESSED_DIR / "market_data.parquet"
     analyzed.to_parquet(parquet_path, index=False)
