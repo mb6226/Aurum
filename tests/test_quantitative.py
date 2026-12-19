@@ -166,7 +166,6 @@ def test_experiment_config_rejects_naive_timestamps() -> None:
         )
 
 
-
 def test_adf_kpss_stationarity_diagnostics_return_both_test_results() -> None:
     rng = np.random.default_rng(42)
     returns = pd.DataFrame(
