@@ -40,7 +40,8 @@
 - [x] Require explicit observation-availability timestamps for initial point-in-time return calculations; reject look-ahead availability.
 - [x] Add immutable content-addressed Parquet dataset snapshots with SHA-256 manifests and integrity checks.
 - [ ] Complete point-in-time dataset snapshots once historical bar-availability semantics are established.
-- [ ] Add quantitative market-regime research and statistical/model peer-review criteria.
+- [x] Add an initial point-in-time regime-conditioned descriptive research summary for externally supplied labels.
+- [ ] Add causal regime detection, inferential comparisons, and statistical/model peer-review criteria.
 - [x] Add per-market mean-return hypothesis tests with configurable family-wise/FDR p-value correction.
 - [x] Add initial per-market ADF and KPSS stationarity diagnostics with conservative joint interpretation.
 - [ ] Build a backtesting engine with realistic costs and execution assumptions.
