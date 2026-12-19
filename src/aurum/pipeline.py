@@ -131,6 +131,13 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         if invalid_dates:
             LOG.warning("Dropping %s rows with unparseable dates", invalid_dates)
         frame = frame.dropna(subset=["date"])
+    if "date" in frame.columns:
+        frame = annotate_point_in_time_availability(
+            frame,
+            timestamp_column="date",
+            availability_column="available_at",
+            source_availability_semantics=os.getenv("AURUM_SOURCE_AVAILABILITY_SEMANTICS"),
+        )
     numeric = PRICE_COLUMNS.intersection(frame.columns)
     for column in numeric:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
