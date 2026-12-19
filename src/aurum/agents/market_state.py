@@ -11,8 +11,10 @@ from aurum.agents.contracts import (
     AgentAnalysis,
     AgentFinding,
     EvidenceItem,
+    PeerReview,
     ResearchPhase,
     ResearchTask,
+    ReviewVerdict,
     Stance,
 )
 from aurum.agents.market import MarketDataProvider
@@ -59,7 +61,36 @@ class SentimentProvider(Protocol):
     def fetch(self, market: str) -> list[SentimentRecord]: ...
 
 
-class SentimentAgent:
+class _EvidenceReviewAgent:
+    """Shared independent review of finding-to-evidence references."""
+
+    agent_id: str
+
+    async def review(self, task: ResearchTask, target: AgentAnalysis) -> PeerReview:
+        known = {item.evidence_id for item in target.evidence}
+        dangling = sorted(
+            {
+                ref
+                for finding in target.findings
+                for ref in finding.evidence_ids
+                if ref not in known
+            }
+        )
+        return PeerReview(
+            task_id=task.task_id,
+            reviewer_agent_id=self.agent_id,
+            target_agent_id=target.agent_id,
+            verdict=ReviewVerdict.REQUEST_EVIDENCE if dangling else ReviewVerdict.ACCEPT,
+            rationale=(
+                "Finding references are not backed by evidence in the analysis."
+                if dangling
+                else "All finding evidence references resolve within the analysis."
+            ),
+            missing_evidence=dangling,
+        )
+
+
+class SentimentAgent(_EvidenceReviewAgent):
     """Transparent lexicon baseline; it does not claim human-level sentiment."""
 
     agent_id = "sentiment"
@@ -130,7 +161,7 @@ class SentimentAgent:
         )
 
 
-class MarketRegimeAgent:
+class MarketRegimeAgent(_EvidenceReviewAgent):
     """Classify trend/range and relative volatility from trailing OHLCV history."""
 
     agent_id = "market_regime"
