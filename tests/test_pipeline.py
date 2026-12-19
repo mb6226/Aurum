@@ -80,3 +80,21 @@ def test_pipeline_runs_eight_phase_a_agents_and_writes_a_report(tmp_path) -> Non
     report_text = (tmp_path / "phase_a" / "dj30_phase_a.md").read_text(encoding="utf-8")
     assert "Specialist findings" in report_text
     assert "Provider returned no news records" in report_text
+
+
+def test_normalized_legacy_m1_data_is_not_marked_point_in_time_ready() -> None:
+    frame = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=3, freq="min", tz="UTC"),
+            "close": [100.0, 101.0, 102.0],
+            "symbol": ["DJ30"] * 3,
+            "source_file": ["M1/DJ30_M1_2026.csv.gz"] * 3,
+        }
+    )
+    analyzed, summary = normalize_and_analyze(frame)
+
+    assert analyzed["available_at"].isna().all()
+    assert analyzed["availability_basis"].eq("unknown").all()
+    assert not analyzed["pit_eligible"].any()
+    assert summary["point_in_time_availability"]["strict_pit_ready"] is False
+    assert summary["point_in_time_availability"]["non_pit_rows"] == 3
