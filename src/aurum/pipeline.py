@@ -22,10 +22,11 @@ def load_tabular_files() -> pd.DataFrame:
     for path in sorted(RAW_DIR.rglob("*")):
         if not path.is_file():
             continue
+        name = path.name.lower()
         suffix = path.suffix.lower()
         try:
-            if suffix == ".csv":
-                frame = pd.read_csv(path)
+            if name.endswith((".csv", ".csv.gz")):
+                frame = pd.read_csv(path, compression="infer")
             elif suffix in {".parquet", ".pq"}:
                 frame = pd.read_parquet(path)
             else:
