@@ -13,7 +13,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/aurum/**"
+      - "src/aurum/pipeline.py"
+      - "src/aurum/agents/market.py"
       - ".github/workflows/aurum-data-pipeline.yml"
 
 permissions:
@@ -65,6 +66,7 @@ jobs:
           rclone copy "mega:$MEGA_REMOTE_PATH" data/raw --create-empty-src-dirs --transfers 4 --checkers 8 --retries 3 --log-level INFO
 
       - name: Install MEGAcmd for shared-folder inventory
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           curl -fsSL https://mega.nz/linux/repo/xUbuntu_24.04/Release.key \
