@@ -18,6 +18,7 @@ from aurum.quantitative.research import (
     detect_return_anomalies,
     prepare_point_in_time_returns,
     rolling_volatility,
+    regime_conditioned_statistics,
     stationarity_diagnostics,
 )
 from aurum.quantitative.snapshots import create_dataset_snapshot
@@ -39,5 +40,6 @@ __all__ = [
     "prepare_point_in_time_returns",
     "mean_return_hypothesis_tests",
     "rolling_volatility",
+    "regime_conditioned_statistics",
     "stationarity_diagnostics",
 ]
