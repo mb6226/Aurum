@@ -33,13 +33,13 @@
 **Goal:** turn observations into testable quantitative research.
 
 - [ ] Build point-in-time research datasets.
-- [ ] Enable statistical/model peer review and reproducible debate for quantitative experiments.
+- [x] Add six deterministic quantitative specialists with point-in-time evidence, cross-agent peer review, audit, Supervisor escalation, and research-report generation.
 - [x] Add a validated experiment configuration and SQLite hypothesis registry with result persistence.
 - [x] Implement deterministic descriptive statistics, timestamp-aligned correlation, and rolling volatility primitives.
 - [x] Add robust trailing-window return anomaly detection using a baseline that excludes the current observation.
 - [x] Require explicit observation-availability timestamps for initial point-in-time return calculations; reject look-ahead availability.
 - [ ] Build complete point-in-time research datasets and snapshot/version them.
-- [ ] Add quantitative market-regime research and statistical/model peer review.
+- [ ] Add quantitative market-regime research, significance tests, and statistical/model peer-review criteria.
 - [ ] Build a backtesting engine with realistic costs and execution assumptions.
 - [ ] Add walk-forward validation and benchmark comparisons.
 - [ ] Track experiment results and model versions.
