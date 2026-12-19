@@ -20,12 +20,13 @@ def make_record(
     item_id: str = "wire-1",
     headline: str = "Central bank keeps interest rate unchanged",
     markets: list[str] | None = None,
+    summary: str = "The monetary policy decision was announced.",
 ) -> NewsRecord:
     return NewsRecord(
         item_id=item_id,
         source="Example Newswire",
         headline=headline,
-        summary="The monetary policy decision was announced.",
+        summary=summary,
         published_at=datetime(2026, 12, 18, 12, 0, tzinfo=UTC),
         retrieved_at=datetime(2026, 12, 18, 12, 2, tzinfo=UTC),
         url="https://example.test/event",
@@ -51,7 +52,12 @@ def test_classifier_identifies_central_bank_event_with_matched_terms() -> None:
 
 
 def test_classifier_keeps_unmatched_news_as_other() -> None:
-    event = classify_news_event(make_record(headline="Company announces new office"))
+    event = classify_news_event(
+        make_record(
+            headline="Company announces new office",
+            summary="The company opened a new office.",
+        )
+    )
 
     assert event.event_type == EventType.OTHER
     assert event.matched_terms == []
