@@ -21,7 +21,8 @@
 - [x] Enable independent analysis, peer review, and Supervisor escalation for the eight initial Phase A specialists.
 - [x] Build provider interfaces and an initial Parquet market-data adapter for the pipeline dataset.
 - [x] Add UTC timestamp normalization and initial per-market OHLCV, duplicate-timestamp, and potential-gap integrity summaries.
-- [ ] Complete currency/quote metadata, exchange calendars, and session-aware missing-bar validation.
+- [x] Add a configurable IANA-timezone session calendar engine with weekly/overnight sessions, holidays, date overrides, bounded gap scans, and explicit unconfigured states.
+- [ ] Verify vendor-specific quote metadata, timestamp convention, trading sessions, exchange/broker calendars, and holiday schedules for all six markets before enabling production calendar rules.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
 - [ ] Implement integrated market overview and event/news summaries.
 - [ ] Add technical and macro analysis services.
