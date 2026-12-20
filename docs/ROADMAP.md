@@ -22,6 +22,7 @@
 - [x] Build provider interfaces and an initial Parquet market-data adapter for the pipeline dataset.
 - [x] Add UTC timestamp normalization and initial per-market OHLCV, duplicate-timestamp, and potential-gap integrity summaries.
 - [x] Add a configurable IANA-timezone session calendar engine with weekly/overnight sessions, holidays, date overrides, bounded gap scans, and explicit unconfigured states.
+- [x] Add per-market data quality reports covering timestamp integrity, OHLCV validity, session completeness/conformity, availability provenance, and weighted readiness with unknown-state coverage.
 - [ ] Verify vendor-specific quote metadata, timestamp convention, trading sessions, exchange/broker calendars, and holiday schedules for all six markets before enabling production calendar rules.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
 - [ ] Implement integrated market overview and event/news summaries.
