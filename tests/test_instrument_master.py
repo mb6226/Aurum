@@ -11,16 +11,28 @@ from aurum.reference.instruments import (
 
 def instrument(key: str = "FX.EURUSD.SPOT") -> CanonicalInstrument:
     return CanonicalInstrument(
-        instrument_id=key, display_symbol="EURUSD", asset_class="forex",
-        instrument_type="spot_fx", base_currency="EUR", quote_currency="USD",
+        instrument_id=key,
+        display_symbol="EURUSD",
+        asset_class="forex",
+        instrument_type="spot_fx",
+        base_currency="EUR",
+        quote_currency="USD",
     )
 
 
-def mapping(mapping_id: str, instrument_id: str, start: datetime,
-            end: datetime | None = None) -> ProviderInstrumentMapping:
+def mapping(
+    mapping_id: str,
+    instrument_id: str,
+    start: datetime,
+    end: datetime | None = None,
+) -> ProviderInstrumentMapping:
     return ProviderInstrumentMapping(
-        mapping_id=mapping_id, provider_id="mega", source_symbol="EURUSD",
-        instrument_id=instrument_id, valid_from=start, valid_to=end,
+        mapping_id=mapping_id,
+        provider_id="mega",
+        source_symbol="EURUSD",
+        instrument_id=instrument_id,
+        valid_from=start,
+        valid_to=end,
         evidence_ref="operator-reviewed-source-manifest",
     )
 
@@ -50,10 +62,12 @@ def test_master_allows_non_overlapping_symbol_reassignment(tmp_path):
     master.register_instrument(instrument())
     master.register_instrument(instrument("FX.EURUSD.CFD"))
     pivot = datetime(2024, 1, 1, tzinfo=UTC)
-    master.add_mapping(mapping("old", "FX.EURUSD.SPOT",
-                               datetime(2020, 1, 1, tzinfo=UTC), pivot))
+    master.add_mapping(
+        mapping("old", "FX.EURUSD.SPOT", datetime(2020, 1, 1, tzinfo=UTC), pivot)
+    )
     master.add_mapping(mapping("new", "FX.EURUSD.CFD", pivot))
-    previous = master.resolve("mega", "EURUSD", pivot - timedelta(seconds=1))\n    assert previous.instrument_id == "FX.EURUSD.SPOT"
+    previous = master.resolve("mega", "EURUSD", pivot - timedelta(seconds=1))
+    assert previous.instrument_id == "FX.EURUSD.SPOT"
     assert master.resolve("mega", "EURUSD", pivot).instrument_id == "FX.EURUSD.CFD"
 
 
@@ -62,8 +76,11 @@ def test_master_requires_timezone_aware_validity_and_rejects_drift(tmp_path):
     with pytest.raises(ValueError, match="timezone-aware"):
         master.add_mapping(mapping("bad", "FX.EURUSD.SPOT", datetime(2020, 1, 1)))
     master.register_instrument(instrument())
+    drifted = CanonicalInstrument(
+        instrument_id="FX.EURUSD.SPOT",
+        display_symbol="EURUSD",
+        asset_class="forex",
+        instrument_type="cfd",
+    )
     with pytest.raises(ValueError, match="different metadata"):
-        master.register_instrument(instrument().__class__(
-            instrument_id="FX.EURUSD.SPOT", display_symbol="EURUSD", asset_class="forex",
-            instrument_type="cfd",
-        ))
+        master.register_instrument(drifted)
