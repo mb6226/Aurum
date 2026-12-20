@@ -48,7 +48,7 @@ class MarketBarRevision:
         ):
             raise ValueError("Revision, source, instrument, and symbol IDs are required")
         if self.revision_number < 0:
-            raise ValueError("revision_number must be non-negative")
+            raise ValueError("revision number must be non-negative")
         if self.action not in ACTIONS:
             raise ValueError(f"action must be one of {sorted(ACTIONS)}")
 
