@@ -370,12 +370,13 @@ def main() -> None:
         session_config = json.loads(session_config_raw)
         if not isinstance(session_config, dict):
             raise ValueError("AURUM_MARKET_SESSIONS_JSON must be a JSON object keyed by market symbol")
-        unknown_calendar_symbols = sorted(set(session_config) - EXPECTED_SYMBOLS)
+        normalized_session_config = {str(symbol).upper(): config for symbol, config in session_config.items()}
+        unknown_calendar_symbols = sorted(set(normalized_session_config) - EXPECTED_SYMBOLS)
         if unknown_calendar_symbols:
             raise ValueError(f"Unknown market symbols in session configuration: {unknown_calendar_symbols}")
         session_calendars = {
-            symbol.upper(): MarketSessionCalendar.from_mapping(symbol, config)
-            for symbol, config in session_config.items()
+            symbol: MarketSessionCalendar.from_mapping(symbol, config)
+            for symbol, config in normalized_session_config.items()
         }
     source_inventory = discover_tabular_sources()
     market_summaries: dict[str, dict[str, Any]] = {}
