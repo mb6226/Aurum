@@ -13,13 +13,17 @@ def revision(
     close: float = 1.15,
     action: str = "upsert",
 ) -> MarketBarRevision:
-    values = {} if action == "cancel" else {
-        "open": 1.1,
-        "high": max(1.2, close),
-        "low": 1.0,
-        "close": close,
-        "volume": 10.0,
-    }
+    values = (
+        {}
+        if action == "cancel"
+        else {
+            "open": 1.1,
+            "high": max(1.2, close),
+            "low": 1.0,
+            "close": close,
+            "volume": 10.0,
+        }
+    )
     return MarketBarRevision(
         revision_id=revision_id,
         source_id="vendor-a",
@@ -75,20 +79,21 @@ def test_revision_ledger_retains_cancellation_without_rewriting_history(tmp_path
     assert len(before) == 1
     assert after.empty
     assert audit.iloc[0]["action"] == "cancel"
-    assert store.history(
-        source_id="vendor-a",
-        instrument_id="EURUSD.SPOT",
-        observed_at=datetime(2026, 1, 5, 9, 0, tzinfo=UTC),
-    ).shape[0] == 2
+    assert (
+        store.history(
+            source_id="vendor-a",
+            instrument_id="EURUSD.SPOT",
+            observed_at=datetime(2026, 1, 5, 9, 0, tzinfo=UTC),
+        ).shape[0]
+        == 2
+    )
 
 
 def test_revision_ledger_rejects_naive_timestamps_and_bad_ohlcv(tmp_path) -> None:
     store = MarketDataRevisionStore(tmp_path / "revisions.sqlite")
     item = revision("v1", 1, datetime(2026, 1, 5, 9, 1, tzinfo=UTC))
     with pytest.raises(ValueError, match="timezone-aware"):
-        store.append(
-            MarketBarRevision(**{**item.__dict__, "observed_at": "2026-01-05T09:00:00"})
-        )
+        store.append(MarketBarRevision(**{**item.__dict__, "observed_at": "2026-01-05T09:00:00"}))
     invalid = MarketBarRevision(
         **{
             **item.__dict__,

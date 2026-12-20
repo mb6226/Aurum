@@ -108,7 +108,6 @@ def test_reconciliation_validates_tolerances_and_snapshot_ids() -> None:
         )
 
 
-
 def test_reconciliation_counts_invalid_key_rows_once() -> None:
     left = candles().iloc[[0]].copy()
     left.loc[0, "symbol"] = None

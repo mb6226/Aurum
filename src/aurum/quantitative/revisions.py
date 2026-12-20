@@ -153,9 +153,20 @@ class MarketDataRevisionStore:
             "ingested_at, revision_number, action, open, high, low, close, volume, payload_hash"
         )
         keys = (
-            "revision_id", "source_id", "instrument_id", "symbol", "observed_at",
-            "available_at", "ingested_at", "revision_number", "action", "open",
-            "high", "low", "close", "volume"
+            "revision_id",
+            "source_id",
+            "instrument_id",
+            "symbol",
+            "observed_at",
+            "available_at",
+            "ingested_at",
+            "revision_number",
+            "action",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
         )
         values = tuple(row[key] for key in keys) + (payload_hash,)
         placeholders = ",".join("?" for _ in values)
