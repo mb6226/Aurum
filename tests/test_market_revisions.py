@@ -89,8 +89,18 @@ def test_revision_ledger_rejects_naive_timestamps_and_bad_ohlcv(tmp_path) -> Non
         store.append(
             MarketBarRevision(**{**item.__dict__, "observed_at": "2026-01-05T09:00:00"})
         )
+    invalid = MarketBarRevision(
+        **{
+            **item.__dict__,
+            "revision_id": "v2",
+            "revision_number": 2,
+            "available_at": datetime(2026, 1, 5, 9, 2, tzinfo=UTC),
+            "ingested_at": datetime(2026, 1, 5, 9, 2, 1, tzinfo=UTC),
+            "high": 1.0,
+        }
+    )
     with pytest.raises(ValueError, match="high"):
-        store.append(revision("v2", 2, datetime(2026, 1, 5, 9, 2, tzinfo=UTC), close=1.3))
+        store.append(invalid)
 
 
 def test_revision_ledger_validates_revision_identity_and_asof_mode(tmp_path) -> None:
@@ -100,3 +110,15 @@ def test_revision_ledger_validates_revision_identity_and_asof_mode(tmp_path) -> 
         store.select_as_of(when, mode="latest")
     with pytest.raises(ValueError, match="revision number"):
         store.append(revision("v1", -1, when))
+
+
+def test_revision_ledger_database_triggers_reject_mutation(tmp_path) -> None:
+    import sqlite3
+
+    store = MarketDataRevisionStore(tmp_path / "revisions.sqlite")
+    store.append(revision("v1", 1, datetime(2026, 1, 5, 9, 1, tzinfo=UTC)))
+    with sqlite3.connect(store.database_path) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("UPDATE market_bar_revisions SET close = 1.2")
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("DELETE FROM market_bar_revisions")
