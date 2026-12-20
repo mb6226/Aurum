@@ -1,8 +1,8 @@
 """Market-data source adapters and provider contracts."""
 
 from aurum.market_data.providers import (
-    MEGAArchiveProvider,
     MarketSourceFile,
+    MEGAArchiveProvider,
     RawMarketDataProvider,
     mega_symbol_from_source,
 )
