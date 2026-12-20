@@ -192,3 +192,30 @@ def test_market_integrity_summary_counts_duplicates_and_ohlc_violations() -> Non
     assert result["duplicate_timestamp_rows"] == 1
     assert result["invalid_ohlc_bounds"] == 1
     assert result["missing_or_non_numeric_ohlcv_rows"] == 0
+
+
+
+def test_normalization_preserves_invalid_timestamp_count_for_quality_report() -> None:
+    from aurum.quantitative.quality import market_data_quality_report
+
+    frame = pd.DataFrame(
+        {
+            "date": ["2026-01-01T00:00:00Z", "not-a-timestamp", "2026-01-01T00:02:00Z"],
+            "open": [10.0, 10.0, 10.0],
+            "high": [11.0, 11.0, 11.0],
+            "low": [9.0, 9.0, 9.0],
+            "close": [10.5, 10.5, 10.5],
+            "volume": [1.0, 1.0, 1.0],
+            "symbol": ["DJ30"] * 3,
+            "source_file": ["DJ30.csv.gz"] * 3,
+        }
+    )
+    normalized, summary = normalize_and_analyze(frame)
+    report = market_data_quality_report(
+        normalized,
+        source_invalid_timestamp_rows=summary["invalid_timestamp_rows_dropped"],
+    )
+    assert len(normalized) == 2
+    assert summary["invalid_timestamp_rows_dropped"] == 1
+    assert report["dimensions"]["timestamp_integrity"]["invalid_timestamp_rows"] == 1
+    assert report["status"] == "blocked"
