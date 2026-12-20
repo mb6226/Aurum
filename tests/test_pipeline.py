@@ -219,3 +219,26 @@ def test_normalization_preserves_invalid_timestamp_count_for_quality_report() ->
     assert summary["invalid_timestamp_rows_dropped"] == 1
     assert report["dimensions"]["timestamp_integrity"]["invalid_timestamp_rows"] == 1
     assert report["status"] == "blocked"
+
+
+
+def test_normalization_preserves_invalid_ohlcv_rows_for_quality_audit() -> None:
+    from aurum.quantitative.quality import market_data_quality_report
+
+    frame = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=3, freq="min", tz="UTC"),
+            "open": [10.0, 10.0, 10.0],
+            "high": [11.0, 11.0, 11.0],
+            "low": [9.0, 9.0, 9.0],
+            "close": [10.5, float("nan"), 10.5],
+            "volume": [1.0, 1.0, 1.0],
+            "symbol": ["DJ30"] * 3,
+            "source_file": ["DJ30.csv.gz"] * 3,
+        }
+    )
+    normalized, _ = normalize_and_analyze(frame)
+    report = market_data_quality_report(normalized)
+    assert len(normalized) == 3
+    assert report["dimensions"]["ohlcv_validity"]["invalid_rows"] == 1
+    assert report["status"] == "blocked"
