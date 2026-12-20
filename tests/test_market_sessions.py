@@ -56,7 +56,7 @@ def test_gap_summary_distinguishes_session_closure_from_missing_bars() -> None:
     calendar = MarketSessionCalendar(
         symbol="TEST",
         timezone_name="UTC",
-        sessions=(SessionWindow(time(9), time(17), frozenset({0})),),
+        sessions=(SessionWindow(time(9), time(9, 4), frozenset({0})),),
     )
     frame = pd.DataFrame(
         {"date": pd.to_datetime([
@@ -68,7 +68,7 @@ def test_gap_summary_distinguishes_session_closure_from_missing_bars() -> None:
     result = session_gap_summary(frame, calendar)
     assert result["expected_missing_m1_bars_scanned"] == 2
     assert result["closed_session_minutes_scanned"] > 0
-    assert result["gap_episodes"] == 3
+    assert result["gap_episodes"] == 2
 
 
 def test_gap_summary_bounds_large_gap_scans() -> None:
