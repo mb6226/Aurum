@@ -55,3 +55,22 @@ Open **Actions → Aurum Data Pipeline → Run workflow**. The workflow also run
 - Use a dedicated MEGA account with read-only access to the data where possible.
 - GitHub-hosted runners are ephemeral; downloaded source files are removed when the job ends.
 - The current pipeline supports account-owned MEGA folders. Shared-link ingestion and encrypted/unsupported file formats are not enabled in this first iteration.
+
+
+### Per-market data quality and research readiness
+
+Each market summary now contains a `quality_report` with independent dimensions for timestamp integrity, OHLCV validity, session completeness, session conformity, and availability provenance. The report includes a weighted research-readiness score and a score-coverage percentage so unknown calendar dimensions cannot be mistaken for successful checks. Invalid source timestamps are counted even though those rows are excluded from normalized Parquet outputs.
+
+The default policy rejects negative and zero OHLC prices. Where the underlying instrument can legitimately trade at negative prices, configure an explicit, reviewed per-market override through the optional Actions variable `AURUM_MARKET_QUALITY_POLICIES_JSON`. Example schema (illustrative only):
+
+```json
+{
+  "WTI": {
+    "allow_negative_prices": true,
+    "allow_zero_prices": false,
+    "maximum_outside_session_fraction": 0.0
+  }
+}
+```
+
+This example must not be enabled without confirming whether the source represents a negative-price-capable futures contract or a broker CFD/spot instrument. A quality score is a triage signal, not proof that the data source is accurate. A market remains in review if its calendar is unconfigured or its historical availability semantics are not PIT-verified. Calendar scans cover gaps between observed bars, not unobserved dataset start/end boundaries.
