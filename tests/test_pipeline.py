@@ -194,7 +194,6 @@ def test_market_integrity_summary_counts_duplicates_and_ohlc_violations() -> Non
     assert result["missing_or_non_numeric_ohlcv_rows"] == 0
 
 
-
 def test_normalization_preserves_invalid_timestamp_count_for_quality_report() -> None:
     from aurum.quantitative.quality import market_data_quality_report
 
@@ -221,7 +220,6 @@ def test_normalization_preserves_invalid_timestamp_count_for_quality_report() ->
     assert report["status"] == "blocked"
 
 
-
 def test_normalization_preserves_invalid_ohlcv_rows_for_quality_audit() -> None:
     from aurum.quantitative.quality import market_data_quality_report
 
@@ -242,7 +240,6 @@ def test_normalization_preserves_invalid_ohlcv_rows_for_quality_audit() -> None:
     assert len(normalized) == 3
     assert report["dimensions"]["ohlcv_validity"]["invalid_rows"] == 1
     assert report["status"] == "blocked"
-
 
 
 def test_normalization_preserves_raw_out_of_order_timestamp_count() -> None:
