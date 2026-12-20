@@ -113,7 +113,7 @@ def test_revision_ledger_validates_revision_identity_and_asof_mode(tmp_path) -> 
     when = datetime(2026, 1, 5, 9, 1, tzinfo=UTC)
     with pytest.raises(ValueError, match="mode"):
         store.select_as_of(when, mode="latest")
-    with pytest.raises(ValueError, match="revision number"):
+    with pytest.raises(ValueError, match="revision[_ ]number"):
         store.append(revision("v1", -1, when))
 
 
