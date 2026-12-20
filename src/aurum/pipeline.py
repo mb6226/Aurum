@@ -27,6 +27,7 @@ from aurum.quantitative.availability import (
 from aurum.quantitative.quality import MarketDataQualityPolicy, market_data_quality_report
 from aurum.quantitative.sessions import MarketSessionCalendar, session_gap_summary
 from aurum.quantitative.snapshots import create_dataset_snapshot
+from aurum.market_data.providers import MEGAArchiveProvider, mega_symbol_from_source
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
@@ -59,85 +60,29 @@ class _EmptySentimentProvider:
 
 def symbol_from_source(source_file: str) -> str:
     """Infer a market symbol from the known MEGA folder and filename layouts."""
-    parts = Path(source_file).parts
-    if not parts:
-        return "UNKNOWN"
-    normalized_parts = [part.upper() for part in parts]
-    if "BTCUSD_M1" in normalized_parts:
-        return "BTCUSD"
-    filename = Path(parts[-1]).name.upper()
-    match = re.match(r"(DJ30|EURUSD|USDINDEX|WTI|XAUUSD)_M1_", filename)
-    if match:
-        return match.group(1)
-    match = re.match(r"([A-Z0-9]+)_", filename)
-    if match and match.group(1) in EXPECTED_SYMBOLS:
-        return match.group(1)
-    return "UNKNOWN"
+    return mega_symbol_from_source(source_file)
 
 
 def discover_tabular_sources() -> dict[str, list[Path]]:
     """Inventory supported raw files by market without loading their contents."""
-    sources = {symbol: [] for symbol in sorted(EXPECTED_SYMBOLS)}
-    unknown: list[str] = []
-    for path in sorted(RAW_DIR.rglob("*")):
-        if not path.is_file():
-            continue
-        name = path.name.lower()
-        if not name.endswith((".csv", ".csv.gz", ".parquet", ".pq")):
-            continue
-        relative_source = str(path.relative_to(RAW_DIR))
-        symbol = symbol_from_source(relative_source)
-        if symbol not in EXPECTED_SYMBOLS:
-            unknown.append(relative_source)
-        else:
-            sources[symbol].append(path)
-    if unknown:
-        raise RuntimeError("Unrecognized market source files: " + ", ".join(unknown))
-    missing = [symbol for symbol, paths in sources.items() if not paths]
-    if missing:
-        raise RuntimeError("Missing expected market source files: " + ", ".join(missing))
-    return sources
+    inventory = MEGAArchiveProvider(RAW_DIR, frozenset(EXPECTED_SYMBOLS)).discover_sources()
+    return {symbol: [source.path for source in files] for symbol, files in inventory.items()}
 
 
 def load_tabular_files(symbol: str | None = None) -> pd.DataFrame:
     """Load raw files, optionally restricting memory use to one market."""
-    frames: list[pd.DataFrame] = []
-    for path in sorted(RAW_DIR.rglob("*")):
-        if not path.is_file():
-            continue
-        name = path.name.lower()
-        suffix = path.suffix.lower()
-        if not name.endswith((".csv", ".csv.gz", ".parquet", ".pq")):
-            continue
-        relative_source = str(path.relative_to(RAW_DIR))
-        source_symbol = symbol_from_source(relative_source)
-        if symbol is not None and source_symbol != symbol.upper():
-            continue
-        if source_symbol not in EXPECTED_SYMBOLS:
-            continue
-        try:
-            if name.endswith((".csv", ".csv.gz")):
-                frame = pd.read_csv(path, compression="infer")
-            elif suffix in {".parquet", ".pq"}:
-                frame = pd.read_parquet(path)
-            else:
-                continue
-            frame["source_file"] = relative_source
-            frame["symbol"] = source_symbol
-            LOG.info(
-                "Loaded %s: %s rows, columns=%s",
-                relative_source,
-                len(frame),
-                list(frame.columns),
-            )
-            frames.append(frame)
-        except Exception:
-            LOG.exception("Could not read %s", path)
-            raise
-    if not frames:
-        label = f" for {symbol.upper()}" if symbol else ""
-        raise RuntimeError(f"No supported CSV, CSV.GZ, or Parquet files found{label}.")
-    return pd.concat(frames, ignore_index=True, sort=False)
+    provider = MEGAArchiveProvider(RAW_DIR, frozenset(EXPECTED_SYMBOLS))
+    if symbol is None:
+        inventory = provider.discover_sources()
+        frames = [provider.load_market(market) for market in sorted(inventory)]
+        return pd.concat(frames, ignore_index=True, sort=False)
+    try:
+        frame = provider.load_market(symbol)
+    except (ValueError, FileNotFoundError):
+        LOG.exception("Could not load market %s", symbol)
+        raise
+    LOG.info("Loaded %s: %s rows, columns=%s", symbol, len(frame), list(frame.columns))
+    return frame
 
 
 def market_integrity_summary(
