@@ -38,7 +38,8 @@
 
 **Goal:** turn observations into testable quantitative research.
 
-- [x] Define explicit availability provenance states for historical M1 bars; retain unknown/unverified rows as non-PIT and require documented source semantics for strict eligibility.\n- [ ] Verify the MEGA/vendor M1 timestamp and availability conventions, then build strict point-in-time research datasets for all six markets.
+- [x] Define explicit availability provenance states for historical M1 bars; retain unknown/unverified rows as non-PIT and require documented source semantics for strict eligibility.
+- [ ] Verify the MEGA/vendor M1 timestamp and availability conventions, then build strict point-in-time research datasets for all six markets.
 - [x] Add six deterministic quantitative specialists with point-in-time evidence, cross-agent peer review, audit, Supervisor escalation, and research-report generation.
 - [x] Add a validated experiment configuration and SQLite hypothesis registry with result persistence.
 - [x] Implement deterministic descriptive statistics, timestamp-aligned correlation, and rolling volatility primitives.
@@ -48,7 +49,8 @@
 - [ ] Complete point-in-time dataset snapshots once historical bar-availability semantics are established and verified.
 - [x] Add an initial point-in-time regime-conditioned descriptive research summary for externally supplied labels.
 - [ ] Add causal regime detection.
-- [x] Add deterministic specialist-specific quantitative peer-review criteria with recorded challenges and concerns.\n- [x] Add one bounded quantitative rebuttal pass with validated review linkage, persisted dissent, and Supervisor escalation for unresolved challenges.
+- [x] Add deterministic specialist-specific quantitative peer-review criteria with recorded challenges and concerns.
+- [x] Add one bounded quantitative rebuttal pass with validated review linkage, persisted dissent, and Supervisor escalation for unresolved challenges.
 - [x] Add point-in-time regime mean comparisons with HAC-robust omnibus and pairwise inference plus multiple-testing correction.
 - [x] Add per-market mean-return hypothesis tests with configurable family-wise/FDR p-value correction.
 - [x] Add Newey-West HAC standard errors for mean-return inference, with configurable lag bandwidth and multiple-testing correction.

@@ -13,7 +13,7 @@ OHLCV_FIELDS = ("open", "high", "low", "close", "volume")
 PRICE_FIELDS = frozenset(("open", "high", "low", "close"))
 
 
-def _index_rows(frame: pd.DataFrame) -> tuple[dict[tuple[str, str], pd.Series], Counter, int]:
+def _index_rows(frame: pd.DataFrame) -> tuple[dict[tuple[str, str], tuple[Any, ...]], Counter, int]:
     required = {"symbol", "date", *OHLCV_FIELDS}
     missing = sorted(required - set(frame.columns))
     if missing:
@@ -106,13 +106,9 @@ def reconcile_market_data(
             }
         )
     for key in left_only:
-        exceptions.append(
-            {"symbol": key[0], "timestamp": key[1], "category": "missing_on_right"}
-        )
+        exceptions.append({"symbol": key[0], "timestamp": key[1], "category": "missing_on_right"})
     for key in right_only:
-        exceptions.append(
-            {"symbol": key[0], "timestamp": key[1], "category": "missing_on_left"}
-        )
+        exceptions.append({"symbol": key[0], "timestamp": key[1], "category": "missing_on_left"})
 
     exact_matches = 0
     within_tolerance_rows = 0
