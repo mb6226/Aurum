@@ -59,11 +59,18 @@ def test_gap_summary_distinguishes_session_closure_from_missing_bars() -> None:
         sessions=(SessionWindow(time(9), time(9, 4), frozenset({0})),),
     )
     frame = pd.DataFrame(
-        {"date": pd.to_datetime([
-            "2026-01-05T08:59:00Z", "2026-01-05T09:00:00Z",
-            "2026-01-05T09:03:00Z", "2026-01-05T17:00:00Z",
-            "2026-01-06T09:00:00Z",
-        ], utc=True)}
+        {
+            "date": pd.to_datetime(
+                [
+                    "2026-01-05T08:59:00Z",
+                    "2026-01-05T09:00:00Z",
+                    "2026-01-05T09:03:00Z",
+                    "2026-01-05T09:04:00Z",
+                    "2026-01-06T09:00:00Z",
+                ],
+                utc=True,
+            )
+        }
     )
     result = session_gap_summary(frame, calendar)
     assert result["expected_missing_m1_bars_scanned"] == 2
