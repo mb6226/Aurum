@@ -24,6 +24,7 @@ from aurum.quantitative.availability import (
     annotate_point_in_time_availability,
     availability_quality_summary,
 )
+from aurum.quantitative.quality import market_data_quality_report
 from aurum.quantitative.sessions import MarketSessionCalendar, session_gap_summary
 from aurum.quantitative.snapshots import create_dataset_snapshot
 
@@ -211,6 +212,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         if source in frame.columns and target not in frame.columns:
             frame = frame.rename(columns={source: target})
             break
+    invalid_timestamp_rows = 0
     if "date" in frame.columns:
         parsed_date = pd.to_datetime(frame["date"], utc=True, errors="coerce")
         if "timestamp_utc" in frame.columns:
@@ -218,6 +220,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             parsed_date = parsed_date.fillna(parsed_fallback)
         frame["date"] = parsed_date
         invalid_dates = int(frame["date"].isna().sum())
+        invalid_timestamp_rows = invalid_dates
         if invalid_dates:
             LOG.warning("Dropping %s rows with unparseable dates", invalid_dates)
         frame = frame.dropna(subset=["date"])
@@ -284,6 +287,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     summary = {
         "generated_at": datetime.now(UTC).isoformat(),
         "rows": int(len(frame)),
+        "invalid_timestamp_rows_dropped": invalid_timestamp_rows,
         "symbols": symbols_found,
         "missing_expected_symbols": sorted(EXPECTED_SYMBOLS - set(symbols_found)),
         "unknown_symbol_rows": int(len(unknown_rows)),
@@ -410,8 +414,15 @@ def main() -> None:
             raise RuntimeError(
                 f"Expected only {symbol} in its source partition; found {market_summary['symbols']}"
             )
-        market_summary["market_summaries"][symbol]["data_integrity"] = market_integrity_summary(
-            analyzed, calendar=session_calendars.get(symbol)
+        data_integrity = market_integrity_summary(analyzed, calendar=session_calendars.get(symbol))
+        market_summary["market_summaries"][symbol]["data_integrity"] = data_integrity
+        market_summary["market_summaries"][symbol]["quality_report"] = market_data_quality_report(
+            analyzed,
+            calendar=session_calendars.get(symbol),
+            source_invalid_timestamp_rows=market_summary["invalid_timestamp_rows_dropped"],
+            session_details=(
+                data_integrity["session_analysis"] if symbol in session_calendars else None
+            ),
         )
         parquet_path = market_dataset_dir / f"{symbol.lower()}.parquet"
         analyzed.to_parquet(parquet_path, index=False)
