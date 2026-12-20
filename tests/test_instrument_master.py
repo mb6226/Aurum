@@ -53,7 +53,7 @@ def test_master_allows_non_overlapping_symbol_reassignment(tmp_path):
     master.add_mapping(mapping("old", "FX.EURUSD.SPOT",
                                datetime(2020, 1, 1, tzinfo=UTC), pivot))
     master.add_mapping(mapping("new", "FX.EURUSD.CFD", pivot))
-    assert master.resolve("mega", "EURUSD", pivot - timedelta(seconds=1)).instrument_id == "FX.EURUSD.SPOT"
+    previous = master.resolve("mega", "EURUSD", pivot - timedelta(seconds=1))\n    assert previous.instrument_id == "FX.EURUSD.SPOT"
     assert master.resolve("mega", "EURUSD", pivot).instrument_id == "FX.EURUSD.CFD"
 
 
