@@ -170,7 +170,9 @@ def market_integrity_summary(
         if calendar is not None
         else {
             "status": "unconfigured",
-            "interpretation": "Potential gaps remain unclassified until vendor-specific sessions are configured.",
+            "interpretation": (
+                "Potential gaps remain unclassified until vendor-specific sessions are configured."
+            ),
         }
     )
     if not missing_columns:
@@ -369,11 +371,17 @@ def main() -> None:
     if session_config_raw:
         session_config = json.loads(session_config_raw)
         if not isinstance(session_config, dict):
-            raise ValueError("AURUM_MARKET_SESSIONS_JSON must be a JSON object keyed by market symbol")
-        normalized_session_config = {str(symbol).upper(): config for symbol, config in session_config.items()}
+            raise ValueError(
+                "AURUM_MARKET_SESSIONS_JSON must be a JSON object keyed by market symbol"
+            )
+        normalized_session_config = {
+            str(symbol).upper(): config for symbol, config in session_config.items()
+        }
         unknown_calendar_symbols = sorted(set(normalized_session_config) - EXPECTED_SYMBOLS)
         if unknown_calendar_symbols:
-            raise ValueError(f"Unknown market symbols in session configuration: {unknown_calendar_symbols}")
+            raise ValueError(
+                f"Unknown market symbols in session configuration: {unknown_calendar_symbols}"
+            )
         session_calendars = {
             symbol: MarketSessionCalendar.from_mapping(symbol, config)
             for symbol, config in normalized_session_config.items()
