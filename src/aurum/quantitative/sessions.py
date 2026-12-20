@@ -104,9 +104,8 @@ class MarketSessionCalendar:
                 elif start < end:
                     if anchor_date == current_date and start <= local_time < end:
                         return True
-                elif (
-                    (anchor_date == current_date and local_time >= start)
-                    or (anchor_date == current_date - timedelta(days=1) and local_time < end)
+                elif (anchor_date == current_date and local_time >= start) or (
+                    anchor_date == current_date - timedelta(days=1) and local_time < end
                 ):
                     return True
         return False
