@@ -24,7 +24,7 @@ from aurum.quantitative.availability import (
     annotate_point_in_time_availability,
     availability_quality_summary,
 )
-from aurum.quantitative.quality import market_data_quality_report
+from aurum.quantitative.quality import MarketDataQualityPolicy, market_data_quality_report
 from aurum.quantitative.sessions import MarketSessionCalendar, session_gap_summary
 from aurum.quantitative.snapshots import create_dataset_snapshot
 
@@ -370,6 +370,24 @@ def main() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    quality_policy_raw = os.getenv("AURUM_MARKET_QUALITY_POLICIES_JSON", "").strip()
+    quality_policies: dict[str, MarketDataQualityPolicy] = {}
+    if quality_policy_raw:
+        quality_policy_config = json.loads(quality_policy_raw)
+        if not isinstance(quality_policy_config, dict):
+            raise ValueError(
+                "AURUM_MARKET_QUALITY_POLICIES_JSON must be a JSON object keyed by market symbol"
+            )
+        normalized_quality_config = {
+            str(symbol).upper(): config for symbol, config in quality_policy_config.items()
+        }
+        unknown_quality_symbols = sorted(set(normalized_quality_config) - EXPECTED_SYMBOLS)
+        if unknown_quality_symbols:
+            raise ValueError(f"Unknown market symbols in quality policies: {unknown_quality_symbols}")
+        quality_policies = {
+            symbol: MarketDataQualityPolicy(**config)
+            for symbol, config in normalized_quality_config.items()
+        }
     session_config_raw = os.getenv("AURUM_MARKET_SESSIONS_JSON", "").strip()
     session_calendars: dict[str, MarketSessionCalendar] = {}
     if session_config_raw:
@@ -419,6 +437,7 @@ def main() -> None:
         market_summary["market_summaries"][symbol]["quality_report"] = market_data_quality_report(
             analyzed,
             calendar=session_calendars.get(symbol),
+            policy=quality_policies.get(symbol),
             source_invalid_timestamp_rows=market_summary["invalid_timestamp_rows_dropped"],
             session_details=(
                 data_integrity["session_analysis"] if symbol in session_calendars else None
@@ -467,6 +486,13 @@ def main() -> None:
             "configured_markets": sorted(session_calendars),
             "unconfigured_markets": sorted(EXPECTED_SYMBOLS - set(session_calendars)),
             "configuration_source": "AURUM_MARKET_SESSIONS_JSON" if session_calendars else None,
+        },
+        "quality_policy_coverage": {
+            "configured_markets": sorted(quality_policies),
+            "default_policy_markets": sorted(EXPECTED_SYMBOLS - set(quality_policies)),
+            "configuration_source": (
+                "AURUM_MARKET_QUALITY_POLICIES_JSON" if quality_policies else None
+            ),
         },
         "point_in_time_availability": {
             "rows": total_rows,
