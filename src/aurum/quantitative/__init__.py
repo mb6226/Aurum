@@ -19,6 +19,7 @@ from aurum.quantitative.hypothesis import (
 from aurum.quantitative.phase_b import build_phase_b_agents
 from aurum.quantitative.quality import MarketDataQualityPolicy, market_data_quality_report
 from aurum.quantitative.reconciliation import reconcile_market_data
+from aurum.quantitative.revisions import MarketBarRevision, MarketDataRevisionStore
 from aurum.quantitative.regime_inference import regime_mean_comparison_tests
 from aurum.quantitative.research import (
     ExperimentConfig,
@@ -41,7 +42,9 @@ __all__ = [
     "CorrelationAgent",
     "ExperimentConfig",
     "HypothesisRegistry",
+    "MarketBarRevision",
     "MarketDataQualityPolicy",
+    "MarketDataRevisionStore",
     "MarketSessionCalendar",
     "QuantResearchAgent",
     "SessionWindow",
