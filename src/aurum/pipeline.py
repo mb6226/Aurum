@@ -384,7 +384,9 @@ def main() -> None:
         }
         unknown_quality_symbols = sorted(set(normalized_quality_config) - EXPECTED_SYMBOLS)
         if unknown_quality_symbols:
-            raise ValueError(f"Unknown market symbols in quality policies: {unknown_quality_symbols}")
+            raise ValueError(
+                f"Unknown market symbols in quality policies: {unknown_quality_symbols}"
+            )
         quality_policies = {
             symbol: MarketDataQualityPolicy(**config)
             for symbol, config in normalized_quality_config.items()
