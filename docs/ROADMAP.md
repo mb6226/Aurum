@@ -23,6 +23,8 @@
 - [x] Add UTC timestamp normalization and initial per-market OHLCV, duplicate-timestamp, and potential-gap integrity summaries.
 - [x] Add a configurable IANA-timezone session calendar engine with weekly/overnight sessions, holidays, date overrides, bounded gap scans, and explicit unconfigured states.
 - [x] Add per-market data quality reports covering timestamp integrity, OHLCV validity, session completeness/conformity, availability provenance, and weighted readiness with unknown-state coverage.
+- [x] Add deterministic OHLCV snapshot reconciliation by symbol and UTC timestamp, with duplicate-key isolation, explicit field tolerances, and auditable exceptions.
+- [ ] Add independent provider adapters, instrument/quote-convention mapping, and vendor-native correction/revision reconciliation.
 - [ ] Verify vendor-specific quote metadata, timestamp convention, trading sessions, exchange/broker calendars, and holiday schedules for all six markets before enabling production calendar rules.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
 - [ ] Implement integrated market overview and event/news summaries.

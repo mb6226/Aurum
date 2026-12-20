@@ -114,19 +114,19 @@ def market_data_quality_report(
             allow_zero_prices=policy.allow_zero_prices,
         )
 
-    session_details: dict[str, Any] | None = None
+    resolved_session_details = session_details
     if calendar is None:
         completeness = _dimension("unknown", None, reason="session_calendar_unconfigured")
         session_conformity = _dimension("unknown", None, reason="session_calendar_unconfigured")
     else:
-        session_details = session_details or session_gap_summary(frame, calendar)
-        observed_inside = int(session_details["observed_bars_inside_configured_sessions"])
-        expected_missing = int(session_details["expected_missing_m1_bars_scanned"])
+        resolved_session_details = resolved_session_details or session_gap_summary(frame, calendar)
+        observed_inside = int(resolved_session_details["observed_bars_inside_configured_sessions"])
+        expected_missing = int(resolved_session_details["expected_missing_m1_bars_scanned"])
         denominator = observed_inside + expected_missing
         completeness_score = 100.0 * observed_inside / denominator if denominator else 100.0
         completeness_status = (
             "pass"
-            if expected_missing == 0 and not session_details["scan_truncated_episodes"]
+            if expected_missing == 0 and not resolved_session_details["scan_truncated_episodes"]
             else "review"
         )
         completeness = _dimension(
@@ -136,8 +136,8 @@ def market_data_quality_report(
             expected_missing_bars_scanned=expected_missing,
             scan_truncated_episodes=session_details["scan_truncated_episodes"],
         )
-        observed_total = int(session_details["observed_unique_timestamps"])
-        outside = int(session_details["observed_bars_outside_configured_sessions"])
+        observed_total = int(resolved_session_details["observed_unique_timestamps"])
+        outside = int(resolved_session_details["observed_bars_outside_configured_sessions"])
         outside_fraction = outside / observed_total if observed_total else 0.0
         session_score = 100.0 * (1.0 - outside_fraction)
         session_conformity = _dimension(
@@ -204,7 +204,7 @@ def market_data_quality_report(
         ),
         "score_coverage_pct": round(known_weight, 2),
         "dimensions": dimensions,
-        "session_details": session_details,
+        "session_details": resolved_session_details,
         "policy": {
             "allow_negative_prices": policy.allow_negative_prices,
             "allow_zero_prices": policy.allow_zero_prices,
@@ -212,8 +212,10 @@ def market_data_quality_report(
         },
         "interpretation": " ".join(
             [
-                "A readiness score summarizes configured checks; it does not certify source accuracy.",
-                "Unknown dimensions are excluded from the weighted score and disclosed through coverage.",
+                "A readiness score summarizes configured checks; it does not certify "
+                "source accuracy.",
+                "Unknown dimensions are excluded from the weighted score "
+                "and disclosed through coverage.",
                 "Non-PIT data is not eligible for strict point-in-time research.",
             ]
         ),
