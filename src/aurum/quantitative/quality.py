@@ -134,7 +134,7 @@ def market_data_quality_report(
             completeness_score,
             observed_bars_inside_sessions=observed_inside,
             expected_missing_bars_scanned=expected_missing,
-            scan_truncated_episodes=session_details["scan_truncated_episodes"],
+            scan_truncated_episodes=resolved_session_details["scan_truncated_episodes"],
         )
         observed_total = int(resolved_session_details["observed_unique_timestamps"])
         outside = int(resolved_session_details["observed_bars_outside_configured_sessions"])

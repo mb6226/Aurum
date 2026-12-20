@@ -106,3 +106,15 @@ def test_reconciliation_validates_tolerances_and_snapshot_ids() -> None:
             right_snapshot_id="two",
             price_absolute_tolerance=-0.1,
         )
+
+def test_reconciliation_counts_invalid_key_rows_once() -> None:
+    left = candles().iloc[[0]].copy()
+    left.loc[0, "symbol"] = None
+    left.loc[0, "date"] = pd.NaT
+    result = reconcile_market_data(
+        left,
+        candles().iloc[[0]],
+        left_snapshot_id="left",
+        right_snapshot_id="right",
+    )
+    assert result["summary"]["left_invalid_key_rows"] == 1

@@ -74,3 +74,20 @@ def test_quality_policy_can_allow_negative_contract_prices() -> None:
 def test_quality_policy_rejects_invalid_outside_session_fraction() -> None:
     with pytest.raises(ValueError, match="maximum_outside_session_fraction"):
         MarketDataQualityPolicy(maximum_outside_session_fraction=1.1)
+
+def test_quality_report_preserves_precomputed_session_details() -> None:
+    details = {
+        "observed_bars_inside_configured_sessions": 2,
+        "expected_missing_m1_bars_scanned": 1,
+        "scan_truncated_episodes": 0,
+        "observed_unique_timestamps": 3,
+        "observed_bars_outside_configured_sessions": 1,
+    }
+    report = market_data_quality_report(
+        bars(),
+        calendar=full_day_calendar(),
+        session_details=details,
+    )
+    assert report["session_details"] == details
+    assert report["dimensions"]["session_completeness"]["score"] == pytest.approx(66.6667)
+    assert report["dimensions"]["session_conformity"]["observed_bars_outside_sessions"] == 1

@@ -20,9 +20,8 @@ def _index_rows(frame: pd.DataFrame) -> tuple[dict[tuple[str, str], pd.Series], 
         raise ValueError(f"Reconciliation input is missing columns: {', '.join(missing)}")
 
     timestamps = pd.to_datetime(frame["date"], utc=True, errors="coerce")
-    invalid_timestamps = int(timestamps.isna().sum())
     symbols = frame["symbol"].astype("string")
-    missing_symbols = int(symbols.isna().sum())
+    invalid_key_rows = int((timestamps.isna() | symbols.isna()).sum())
     keys: list[tuple[str, str] | None] = []
     for symbol, timestamp in zip(symbols, timestamps, strict=True):
         if pd.isna(symbol) or pd.isna(timestamp):
@@ -33,10 +32,11 @@ def _index_rows(frame: pd.DataFrame) -> tuple[dict[tuple[str, str], pd.Series], 
     counts: Counter = Counter(key for key in keys if key is not None)
     duplicate_keys = Counter({key: count for key, count in counts.items() if count > 1})
     indexed: dict[tuple[str, str], pd.Series] = {}
-    for key, (_, row) in zip(keys, frame.iterrows(), strict=True):
+    values = frame.loc[:, OHLCV_FIELDS].itertuples(index=False, name=None)
+    for key, row_values in zip(keys, values, strict=True):
         if key is not None and counts[key] == 1:
-            indexed[key] = row
-    return indexed, duplicate_keys, invalid_timestamps + missing_symbols
+            indexed[key] = row_values
+    return indexed, duplicate_keys, invalid_key_rows
 
 
 def _numeric_value(value: Any) -> float | None:
