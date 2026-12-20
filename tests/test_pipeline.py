@@ -242,3 +242,33 @@ def test_normalization_preserves_invalid_ohlcv_rows_for_quality_audit() -> None:
     assert len(normalized) == 3
     assert report["dimensions"]["ohlcv_validity"]["invalid_rows"] == 1
     assert report["status"] == "blocked"
+
+
+
+def test_normalization_preserves_raw_out_of_order_timestamp_count() -> None:
+    from aurum.quantitative.quality import market_data_quality_report
+
+    frame = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                ["2026-01-01T00:02:00Z", "2026-01-01T00:01:00Z", "2026-01-01T00:03:00Z"],
+                utc=True,
+            ),
+            "open": [10.0, 10.0, 10.0],
+            "high": [11.0, 11.0, 11.0],
+            "low": [9.0, 9.0, 9.0],
+            "close": [10.5, 10.5, 10.5],
+            "volume": [1.0, 1.0, 1.0],
+            "symbol": ["DJ30"] * 3,
+            "source_file": ["DJ30.csv.gz"] * 3,
+        }
+    )
+    normalized, summary = normalize_and_analyze(frame)
+    report = market_data_quality_report(
+        normalized,
+        source_out_of_order_pairs=summary["source_out_of_order_pairs"],
+    )
+    assert normalized["date"].is_monotonic_increasing
+    assert summary["source_out_of_order_pairs"] == 1
+    assert report["dimensions"]["timestamp_integrity"]["out_of_order_pairs"] == 1
+    assert report["status"] == "blocked"
