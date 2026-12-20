@@ -26,7 +26,8 @@
 - [x] Add deterministic OHLCV snapshot reconciliation by symbol and UTC timestamp, with duplicate-key isolation, explicit field tolerances, and auditable exceptions.
 - [x] Add an append-only SQLite market-bar revision ledger with first-known/latest-known as-of resolution and cancellation history.
 - [x] Add an initial canonical instrument master with provider-scoped, effective-dated symbol mappings and ambiguity/overlap rejection.
-- [x] Add a provider-neutral raw market-data contract and local MEGA archive adapter with per-market loading and provenance fields.\n- [ ] Add independent external-vendor adapters, verified quote-convention mapping, and vendor-native correction/revision reconciliation.
+- [x] Add a provider-neutral raw market-data contract and local MEGA archive adapter with per-market loading and provenance fields.
+- [ ] Add independent external-vendor adapters, verified quote-convention mapping, and vendor-native correction/revision reconciliation.
 - [ ] Verify vendor-specific quote metadata, timestamp convention, trading sessions, exchange/broker calendars, and holiday schedules for all six markets before enabling production calendar rules.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
 - [ ] Implement integrated market overview and event/news summaries.
