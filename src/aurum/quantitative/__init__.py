@@ -33,12 +33,14 @@ from aurum.quantitative.research import (
 )
 from aurum.quantitative.revisions import MarketBarRevision, MarketDataRevisionStore
 from aurum.quantitative.sessions import MarketSessionCalendar, SessionWindow, session_gap_summary
+from aurum.quantitative.source_assessment import assess_market_data_source
 from aurum.quantitative.snapshots import create_dataset_snapshot
 
 __all__ = [
     "AnomalyDetectionAgent",
     "annotate_point_in_time_availability",
     "availability_quality_summary",
+    "assess_market_data_source",
     "CorrelationAgent",
     "ExperimentConfig",
     "HypothesisRegistry",
