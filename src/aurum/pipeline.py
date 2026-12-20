@@ -235,7 +235,8 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     for column in numeric:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
     if "close" in frame.columns:
-        frame = frame.dropna(subset=["close"]).copy()
+        # Preserve rows with invalid prices so the quality report and Data Agent can audit them.
+        frame = frame.copy()
         frame = frame.sort_values(["symbol", "date"] if "date" in frame else ["symbol"])
         grouped = frame.groupby("symbol", sort=False)["close"]
         frame["return_1"] = grouped.pct_change(fill_method=None)
