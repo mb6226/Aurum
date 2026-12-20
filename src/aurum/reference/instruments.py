@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ def _utc(value: str | datetime, field: str) -> str:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else value
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError(f"{field} must be timezone-aware")
-    return parsed.astimezone().astimezone(__import__("datetime").timezone.utc).isoformat()
+    return parsed.astimezone(timezone.utc).isoformat()
 
 
 @dataclass(frozen=True)
