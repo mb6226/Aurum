@@ -210,9 +210,11 @@ def market_data_quality_report(
             "allow_zero_prices": policy.allow_zero_prices,
             "maximum_outside_session_fraction": policy.maximum_outside_session_fraction,
         },
-        "interpretation": (
-            "A readiness score summarizes configured checks; it does not certify source accuracy. "
-            "Unknown dimensions are excluded from the weighted score and disclosed through coverage. "
-            "Non-PIT data is not eligible for strict point-in-time research."
+        "interpretation": " ".join(
+            [
+                "A readiness score summarizes configured checks; it does not certify source accuracy.",
+                "Unknown dimensions are excluded from the weighted score and disclosed through coverage.",
+                "Non-PIT data is not eligible for strict point-in-time research.",
+            ]
         ),
     }
