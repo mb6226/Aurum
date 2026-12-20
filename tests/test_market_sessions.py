@@ -96,7 +96,8 @@ def test_session_calendar_rejects_naive_timestamps_and_bad_timezone() -> None:
         calendar.is_open(pd.Timestamp("2026-01-05 14:30"))
     with pytest.raises(ValueError, match="Unknown IANA timezone"):
         MarketSessionCalendar(
-            symbol="TEST", timezone_name="Not/A_Real_Zone",
+            symbol="TEST",
+            timezone_name="Not/A_Real_Zone",
             sessions=(SessionWindow(time(9), time(17)),),
         )
 
@@ -122,9 +123,7 @@ def test_date_override_weekday_filter_is_enforced() -> None:
         symbol="TEST",
         timezone_name="UTC",
         sessions=(SessionWindow(time(9), time(17)),),
-        date_overrides={
-            date(2026, 1, 20): (SessionWindow(time(9), time(12), frozenset({0})),)
-        },
+        date_overrides={date(2026, 1, 20): (SessionWindow(time(9), time(12), frozenset({0})),)},
     )
     assert not calendar.is_open(pd.Timestamp("2026-01-20T10:00:00Z"))
 
@@ -135,8 +134,6 @@ def test_gap_summary_rejects_non_minute_aligned_bars() -> None:
         timezone_name="UTC",
         sessions=(SessionWindow(time(9), time(17)),),
     )
-    frame = pd.DataFrame(
-        {"date": pd.to_datetime(["2026-01-05T09:00:01Z"], utc=True)}
-    )
+    frame = pd.DataFrame({"date": pd.to_datetime(["2026-01-05T09:00:01Z"], utc=True)})
     with pytest.raises(ValueError, match="minute-aligned"):
         session_gap_summary(frame, calendar)
