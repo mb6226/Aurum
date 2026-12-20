@@ -19,6 +19,7 @@ from aurum.agents.contracts import ResearchPhase, ResearchTask
 from aurum.agents.market import MarketDataProvider, ParquetMarketDataProvider
 from aurum.agents.phase_a import build_phase_a_agents
 from aurum.agents.runtime import ResearchRuntime
+from aurum.market_data.providers import MEGAArchiveProvider, mega_symbol_from_source
 from aurum.quantitative.availability import (
     annotate_point_in_time_availability,
     availability_quality_summary,
@@ -26,7 +27,6 @@ from aurum.quantitative.availability import (
 from aurum.quantitative.quality import MarketDataQualityPolicy, market_data_quality_report
 from aurum.quantitative.sessions import MarketSessionCalendar, session_gap_summary
 from aurum.quantitative.snapshots import create_dataset_snapshot
-from aurum.market_data.providers import MEGAArchiveProvider, mega_symbol_from_source
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
