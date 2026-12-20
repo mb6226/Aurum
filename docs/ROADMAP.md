@@ -27,6 +27,7 @@
 - [x] Add an append-only SQLite market-bar revision ledger with first-known/latest-known as-of resolution and cancellation history.
 - [x] Add an initial canonical instrument master with provider-scoped, effective-dated symbol mappings and ambiguity/overlap rejection.
 - [x] Add a provider-neutral raw market-data contract and local MEGA archive adapter with per-market loading and provenance fields.
+- [x] Add an auditable source-readiness assessment that keeps unknown controls visible and separates cross-source agreement from source truth.
 - [ ] Add independent external-vendor adapters, verified quote-convention mapping, and vendor-native correction/revision reconciliation.
 - [ ] Verify vendor-specific quote metadata, timestamp convention, trading sessions, exchange/broker calendars, and holiday schedules for all six markets before enabling production calendar rules.
 - [x] Add deterministic, source-linked news event classification with matched-term evidence and market applicability filtering.
