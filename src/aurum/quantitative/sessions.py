@@ -77,7 +77,11 @@ class MarketSessionCalendar:
         if anchor_date in self.holidays:
             return ()
         if anchor_date in self.date_overrides:
-            return self.date_overrides[anchor_date]
+            return tuple(
+                window
+                for window in self.date_overrides[anchor_date]
+                if anchor_date.weekday() in window.weekdays
+            )
         return tuple(window for window in self.sessions if anchor_date.weekday() in window.weekdays)
 
     def is_open(self, timestamp: datetime | pd.Timestamp) -> bool:
@@ -85,6 +89,8 @@ class MarketSessionCalendar:
         value = pd.Timestamp(timestamp)
         if value.tzinfo is None:
             raise ValueError("Session classification requires timezone-aware timestamps")
+        if value.second or value.microsecond or value.nanosecond:
+            raise ValueError("M1 session classification requires minute-aligned timestamps")
         local = value.to_pydatetime().astimezone(ZoneInfo(self.timezone_name))
         local_time = local.time().replace(tzinfo=None)
         current_date = local.date()
