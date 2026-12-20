@@ -30,6 +30,7 @@ from aurum.quantitative.research import (
     stationarity_diagnostics,
 )
 from aurum.quantitative.snapshots import create_dataset_snapshot
+from aurum.quantitative.sessions import MarketSessionCalendar, SessionWindow, session_gap_summary
 
 __all__ = [
     "AnomalyDetectionAgent",
@@ -38,7 +39,9 @@ __all__ = [
     "CorrelationAgent",
     "ExperimentConfig",
     "HypothesisRegistry",
+    "MarketSessionCalendar",
     "QuantResearchAgent",
+    "SessionWindow",
     "StatisticalAnalysisAgent",
     "TimeSeriesAgent",
     "VolatilityAgent",
@@ -54,4 +57,5 @@ __all__ = [
     "regime_conditioned_statistics",
     "regime_mean_comparison_tests",
     "stationarity_diagnostics",
+    "session_gap_summary",
 ]
