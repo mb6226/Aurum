@@ -7,16 +7,16 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 
 def _utc(value: str | datetime, field: str) -> str:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else value
+    parsed = (\n        datetime.fromisoformat(value.replace("Z", "+00:00"))\n        if isinstance(value, str)\n        else value\n    )
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError(f"{field} must be timezone-aware")
-    return parsed.astimezone(timezone.utc).isoformat()
+    return parsed.astimezone(UTC).isoformat()
 
 
 @dataclass(frozen=True)
@@ -85,7 +85,7 @@ class InstrumentMaster:
                 );
                 CREATE TABLE IF NOT EXISTS provider_mappings (
                     mapping_id TEXT PRIMARY KEY, provider_id TEXT NOT NULL,
-                    source_symbol TEXT NOT NULL, instrument_id TEXT NOT NULL REFERENCES instruments(instrument_id),
+                    source_symbol TEXT NOT NULL,\n                    instrument_id TEXT NOT NULL REFERENCES instruments(instrument_id),
                     valid_from TEXT NOT NULL, valid_to TEXT, payload TEXT NOT NULL,
                     UNIQUE(provider_id, source_symbol, valid_from)
                 );
@@ -100,8 +100,8 @@ class InstrumentMaster:
             existing = db.execute("SELECT payload FROM instruments WHERE instrument_id=?",
                                   (row["instrument_id"],)).fetchone()
             if existing and existing[0] != payload:
-                raise ValueError("canonical instrument ID already registered with different metadata")
-            db.execute("INSERT OR IGNORE INTO instruments VALUES (?, ?)", (row["instrument_id"], payload))
+                raise ValueError(\n                    "canonical instrument ID already registered with different metadata"\n                )
+            db.execute(\n                "INSERT OR IGNORE INTO instruments VALUES (?, ?)",\n                (row["instrument_id"], payload),\n            )
 
     def add_mapping(self, mapping: ProviderInstrumentMapping) -> None:
         row = mapping.normalized()
@@ -121,7 +121,7 @@ class InstrumentMaster:
             payload = json.dumps(row, sort_keys=True)
             try:
                 db.execute("""INSERT INTO provider_mappings
-                    (mapping_id, provider_id, source_symbol, instrument_id, valid_from, valid_to, payload)
+                    (mapping_id, provider_id, source_symbol, instrument_id, valid_from, valid_to,\n                     payload)
                     VALUES (?, ?, ?, ?, ?, ?, ?)""",
                     (row["mapping_id"], row["provider_id"], row["source_symbol"],
                      row["instrument_id"], row["valid_from"], row["valid_to"], payload))
