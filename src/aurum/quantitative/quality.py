@@ -212,7 +212,8 @@ def market_data_quality_report(
         },
         "interpretation": (
             "A readiness score summarizes configured checks; it does not certify source accuracy. "
-            "Unknown dimensions are excluded from the weighted score and disclosed through coverage."
+            "Unknown dimensions are excluded from the weighted score and disclosed "
+            "through coverage."
 
             "Non-PIT data is not eligible for strict point-in-time research."
         ),
