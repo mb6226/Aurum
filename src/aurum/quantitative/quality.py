@@ -35,12 +35,13 @@ def market_data_quality_report(
     calendar: MarketSessionCalendar | None = None,
     policy: MarketDataQualityPolicy | None = None,
     source_invalid_timestamp_rows: int = 0,
+    source_out_of_order_pairs: int = 0,
     session_details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build auditable quality dimensions without imputing or silently deleting observations."""
     policy = policy or MarketDataQualityPolicy()
-    if source_invalid_timestamp_rows < 0:
-        raise ValueError("source_invalid_timestamp_rows cannot be negative")
+    if source_invalid_timestamp_rows < 0 or source_out_of_order_pairs < 0:
+        raise ValueError("source timestamp defect counts cannot be negative")
     required = ("open", "high", "low", "close", "volume")
     missing_columns = sorted(set(required) - set(frame.columns))
     if "date" not in frame.columns:
@@ -51,7 +52,7 @@ def market_data_quality_report(
     duplicate_rows = int(valid_timestamps.duplicated().sum())
     invalid_timestamp_rows = int(timestamps.isna().sum()) + source_invalid_timestamp_rows
     raw_diffs = valid_timestamps.diff().dropna()
-    out_of_order_pairs = int((raw_diffs < pd.Timedelta(0)).sum())
+    out_of_order_pairs = int((raw_diffs < pd.Timedelta(0)).sum()) + source_out_of_order_pairs
     timestamp_defects = invalid_timestamp_rows + duplicate_rows + out_of_order_pairs
     source_rows = len(frame) + source_invalid_timestamp_rows
     timestamp_score = max(0.0, 100.0 * (1.0 - timestamp_defects / max(source_rows, 1)))
