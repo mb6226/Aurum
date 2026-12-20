@@ -123,8 +123,13 @@ def market_data_quality_report(
         expected_missing = int(session_details["expected_missing_m1_bars_scanned"])
         denominator = observed_inside + expected_missing
         completeness_score = 100.0 * observed_inside / denominator if denominator else 100.0
+        completeness_status = (
+            "pass"
+            if expected_missing == 0 and not session_details["scan_truncated_episodes"]
+            else "review"
+        )
         completeness = _dimension(
-            "pass" if expected_missing == 0 and not session_details["scan_truncated_episodes"] else "review",
+            completeness_status,
             completeness_score,
             observed_bars_inside_sessions=observed_inside,
             expected_missing_bars_scanned=expected_missing,
@@ -184,11 +189,18 @@ def market_data_quality_report(
     )
     hard_fail = timestamp_dimension["status"] == "fail" or ohlcv_dimension["status"] == "fail"
     fully_ready = all(item["status"] == "pass" for item in dimensions.values())
-    status = "blocked" if hard_fail else "ready" if fully_ready and readiness_score >= 95 else "review"
+    if hard_fail:
+        status = "blocked"
+    elif fully_ready and readiness_score >= 95:
+        status = "ready"
+    else:
+        status = "review"
 
     return {
         "status": status,
-        "research_readiness_score": round(readiness_score, 2) if readiness_score is not None else None,
+        "research_readiness_score": (
+            round(readiness_score, 2) if readiness_score is not None else None
+        ),
         "score_coverage_pct": round(known_weight, 2),
         "dimensions": dimensions,
         "session_details": session_details,
@@ -199,7 +211,8 @@ def market_data_quality_report(
         },
         "interpretation": (
             "A readiness score summarizes configured checks; it does not certify source accuracy. "
-            "Unknown dimensions are excluded from the weighted score and disclosed through coverage. "
+            "Unknown dimensions are excluded from the weighted score and disclosed through coverage."
+
             "Non-PIT data is not eligible for strict point-in-time research."
         ),
     }
