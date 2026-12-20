@@ -149,3 +149,22 @@ Example:
 ## Not implemented yet
 
 This is an initial quantitative agent layer, not a complete Quant Research Platform. Causal regime detection, substantive statistical/model peer review, feature stores, model training, walk-forward validation, and backtesting with realistic costs remain future work. The initial ADF/KPSS diagnostics are not a full multiple-testing-aware statistical validation framework. No strategy should be considered validated based on these descriptive primitives alone.
+
+
+## Market data quality and research readiness
+
+The ingestion pipeline emits a per-market `quality_report` alongside the structural `data_integrity` summary. The report evaluates five separately visible dimensions:
+
+- **Timestamp integrity:** invalid source timestamps (including rows rejected during normalization), duplicate timestamps, and out-of-order observations.
+- **OHLCV validity:** non-finite/non-numeric values, impossible OHLC bounds, negative volume, and price-policy violations.
+- **Session completeness:** observed in-session bars compared with missing M1 timestamps inside configured sessions. Closed-session minutes are excluded. Bounded scans are marked as truncated and cannot receive a clean-pass status.
+- **Session conformity:** observed bars outside the configured instrument schedule.
+- **Availability provenance:** proportion of observations explicitly eligible for strict point-in-time research.
+
+The weighted research-readiness score uses timestamp integrity (25%), OHLCV validity (25%), session completeness (20%), session conformity (15%), and availability provenance (15%). Unknown dimensions are excluded from the weighted average, and `score_coverage_pct` reports how much of the configured weighting was actually evaluated. The report status is `blocked` for timestamp or OHLCV structural failures, `review` when a dimension is unknown or not fully ready, and `ready` only when all five dimensions pass and the score is at least 95. This score is a triage measure, not a guarantee of source accuracy or strategy validity.
+
+Instrument conventions matter. Negative and zero prices are rejected by the default OHLCV policy, but `MarketDataQualityPolicy` supports explicit per-market exceptions. The pipeline accepts optional `AURUM_MARKET_QUALITY_POLICIES_JSON`, keyed by market symbol, for documented exceptions such as negative-price-capable futures. Do not enable an exception merely because it improves a score; verify the instrument and vendor contract first.
+
+A missing session calendar leaves completeness and session-conformity dimensions as `unknown`, rather than treating an assumed 24/5 or 24/7 schedule as fact. Configure `AURUM_MARKET_SESSIONS_JSON` only after confirming the vendor's instrument hours, timezone, holidays, and bar timestamp convention. A calendar-aware scan only covers intervals between observed timestamps; first/last-history boundary coverage is not inferred.
+
+Availability provenance is an independent research gate. Legacy MEGA M1 data remains non-PIT until source availability semantics are verified; a high structural quality score does not make it safe for point-in-time backtests.
