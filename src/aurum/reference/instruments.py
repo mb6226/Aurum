@@ -15,9 +15,7 @@ from typing import Any
 
 def _utc(value: str | datetime, field: str) -> str:
     parsed = (
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if isinstance(value, str)
-        else value
+        datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else value
     )
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError(f"{field} must be timezone-aware")
@@ -164,9 +162,7 @@ class InstrumentMaster:
                 ),
             ).fetchall()
             if overlaps:
-                raise ValueError(
-                    "provider symbol mapping overlaps an existing validity interval"
-                )
+                raise ValueError("provider symbol mapping overlaps an existing validity interval")
             payload = json.dumps(row, sort_keys=True)
             try:
                 db.execute(
@@ -220,7 +216,5 @@ class InstrumentMaster:
 
     def list_instruments(self) -> list[CanonicalInstrument]:
         with sqlite3.connect(self.database_path) as db:
-            rows = db.execute(
-                "SELECT payload FROM instruments ORDER BY instrument_id"
-            ).fetchall()
+            rows = db.execute("SELECT payload FROM instruments ORDER BY instrument_id").fetchall()
         return [CanonicalInstrument(**json.loads(row[0])) for row in rows]
