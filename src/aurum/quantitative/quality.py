@@ -35,6 +35,7 @@ def market_data_quality_report(
     calendar: MarketSessionCalendar | None = None,
     policy: MarketDataQualityPolicy | None = None,
     source_invalid_timestamp_rows: int = 0,
+    session_details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build auditable quality dimensions without imputing or silently deleting observations."""
     policy = policy or MarketDataQualityPolicy()
@@ -117,7 +118,7 @@ def market_data_quality_report(
         completeness = _dimension("unknown", None, reason="session_calendar_unconfigured")
         session_conformity = _dimension("unknown", None, reason="session_calendar_unconfigured")
     else:
-        session_details = session_gap_summary(frame, calendar)
+        session_details = session_details or session_gap_summary(frame, calendar)
         observed_inside = int(session_details["observed_bars_inside_configured_sessions"])
         expected_missing = int(session_details["expected_missing_m1_bars_scanned"])
         denominator = observed_inside + expected_missing
