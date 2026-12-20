@@ -114,3 +114,29 @@ def test_from_mapping_builds_auditable_calendar() -> None:
     assert calendar.symbol == "EURUSD"
     assert calendar.is_open(pd.Timestamp("2026-01-05T08:00:00Z"))
     assert not calendar.is_open(pd.Timestamp("2026-01-01T08:00:00Z"))
+
+
+
+def test_date_override_weekday_filter_is_enforced() -> None:
+    calendar = MarketSessionCalendar(
+        symbol="TEST",
+        timezone_name="UTC",
+        sessions=(SessionWindow(time(9), time(17)),),
+        date_overrides={
+            date(2026, 1, 20): (SessionWindow(time(9), time(12), frozenset({0})),)
+        },
+    )
+    assert not calendar.is_open(pd.Timestamp("2026-01-20T10:00:00Z"))
+
+
+def test_gap_summary_rejects_non_minute_aligned_bars() -> None:
+    calendar = MarketSessionCalendar(
+        symbol="TEST",
+        timezone_name="UTC",
+        sessions=(SessionWindow(time(9), time(17)),),
+    )
+    frame = pd.DataFrame(
+        {"date": pd.to_datetime(["2026-01-05T09:00:01Z"], utc=True)}
+    )
+    with pytest.raises(ValueError, match="minute-aligned"):
+        session_gap_summary(frame, calendar)
