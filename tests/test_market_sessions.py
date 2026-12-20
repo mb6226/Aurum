@@ -117,7 +117,6 @@ def test_from_mapping_builds_auditable_calendar() -> None:
     assert not calendar.is_open(pd.Timestamp("2026-01-01T08:00:00Z"))
 
 
-
 def test_date_override_weekday_filter_is_enforced() -> None:
     calendar = MarketSessionCalendar(
         symbol="TEST",
