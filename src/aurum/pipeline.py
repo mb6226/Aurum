@@ -25,6 +25,7 @@ from aurum.quantitative.availability import (
     availability_quality_summary,
 )
 from aurum.quantitative.snapshots import create_dataset_snapshot
+from aurum.quantitative.sessions import MarketSessionCalendar, session_gap_summary
 
 LOG = logging.getLogger("aurum.pipeline")
 RAW_DIR = Path("data/raw")
@@ -138,8 +139,10 @@ def load_tabular_files(symbol: str | None = None) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True, sort=False)
 
 
-def market_integrity_summary(frame: pd.DataFrame) -> dict[str, Any]:
-    """Report candle defects and possible gaps without assuming market calendars."""
+def market_integrity_summary(
+    frame: pd.DataFrame, calendar: MarketSessionCalendar | None = None
+) -> dict[str, Any]:
+    """Report candle defects and classify gaps only with an explicit session calendar."""
     required = ["open", "high", "low", "close", "volume"]
     missing_columns = sorted(set(required) - set(frame.columns))
     if "date" not in frame.columns:
@@ -162,6 +165,14 @@ def market_integrity_summary(frame: pd.DataFrame) -> dict[str, Any]:
             "holidays, and source conventions are not calendar-adjusted."
         ),
     }
+    result["session_analysis"] = (
+        session_gap_summary(frame, calendar)
+        if calendar is not None
+        else {
+            "status": "unconfigured",
+            "interpretation": "Potential gaps remain unclassified until vendor-specific sessions are configured.",
+        }
+    )
     if not missing_columns:
         numeric = {column: pd.to_numeric(frame[column], errors="coerce") for column in required}
         invalid_mask = numeric["open"].isna()
@@ -353,6 +364,19 @@ def main() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    session_config_raw = os.getenv("AURUM_MARKET_SESSIONS_JSON", "").strip()
+    session_calendars: dict[str, MarketSessionCalendar] = {}
+    if session_config_raw:
+        session_config = json.loads(session_config_raw)
+        if not isinstance(session_config, dict):
+            raise ValueError("AURUM_MARKET_SESSIONS_JSON must be a JSON object keyed by market symbol")
+        unknown_calendar_symbols = sorted(set(session_config) - EXPECTED_SYMBOLS)
+        if unknown_calendar_symbols:
+            raise ValueError(f"Unknown market symbols in session configuration: {unknown_calendar_symbols}")
+        session_calendars = {
+            symbol.upper(): MarketSessionCalendar.from_mapping(symbol, config)
+            for symbol, config in session_config.items()
+        }
     source_inventory = discover_tabular_sources()
     market_summaries: dict[str, dict[str, Any]] = {}
     dataset_snapshots: dict[str, dict[str, Any]] = {}
@@ -377,6 +401,9 @@ def main() -> None:
             raise RuntimeError(
                 f"Expected only {symbol} in its source partition; found {market_summary['symbols']}"
             )
+        market_summary["market_summaries"][symbol]["data_integrity"] = market_integrity_summary(
+            analyzed, calendar=session_calendars.get(symbol)
+        )
         parquet_path = market_dataset_dir / f"{symbol.lower()}.parquet"
         analyzed.to_parquet(parquet_path, index=False)
         dataset_snapshots[symbol] = create_dataset_snapshot(
@@ -416,6 +443,11 @@ def main() -> None:
         "columns": columns,
         "sources": sorted(set(source_files)),
         "dataset_snapshots": dataset_snapshots,
+        "session_calendar_coverage": {
+            "configured_markets": sorted(session_calendars),
+            "unconfigured_markets": sorted(EXPECTED_SYMBOLS - set(session_calendars)),
+            "configuration_source": "AURUM_MARKET_SESSIONS_JSON" if session_calendars else None,
+        },
         "point_in_time_availability": {
             "rows": total_rows,
             "pit_eligible_rows": pit_rows,
