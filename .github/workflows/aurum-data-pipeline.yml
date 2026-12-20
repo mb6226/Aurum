@@ -15,6 +15,7 @@ on:
     paths:
       - "src/aurum/pipeline.py"
       - "src/aurum/agents/market.py"
+      - "src/aurum/quantitative/sessions.py"
       - "tests/**"
       - ".github/workflows/aurum-data-pipeline.yml"
 
@@ -35,6 +36,7 @@ jobs:
       MEGA_REMOTE_PATH: ${{ vars.MEGA_REMOTE_PATH }}
       MEGA_PUBLIC_FOLDER_URL: ${{ inputs.mega_folder_url }}
       AURUM_SOURCE_AVAILABILITY_SEMANTICS: ${{ vars.AURUM_SOURCE_AVAILABILITY_SEMANTICS }}
+      AURUM_MARKET_SESSIONS_JSON: ${{ vars.AURUM_MARKET_SESSIONS_JSON }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
