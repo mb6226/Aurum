@@ -168,3 +168,14 @@ Instrument conventions matter. Negative and zero prices are rejected by the defa
 A missing session calendar leaves completeness and session-conformity dimensions as `unknown`, rather than treating an assumed 24/5 or 24/7 schedule as fact. Configure `AURUM_MARKET_SESSIONS_JSON` only after confirming the vendor's instrument hours, timezone, holidays, and bar timestamp convention. A calendar-aware scan only covers intervals between observed timestamps; first/last-history boundary coverage is not inferred.
 
 Availability provenance is an independent research gate. Legacy MEGA M1 data remains non-PIT until source availability semantics are verified; a high structural quality score does not make it safe for point-in-time backtests.
+
+
+## Source readiness assessment
+
+Aurum exposes `assess_market_data_source` as a separate operational readiness
+assessment. It requires a pinned provider/dataset identity, explicit instrument
+mapping, quote-convention and availability-semantics attestations, and a market
+data quality report. Unknown controls reduce score coverage and cannot be treated
+as passes. The score is not a vendor-accuracy ranking or a probability. Cross-source
+concordance is kept separate until canonical instrument identity and quote
+conventions are verified. See `docs/SOURCE_READINESS.md`.
