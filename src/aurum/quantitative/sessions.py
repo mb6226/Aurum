@@ -139,7 +139,7 @@ def session_gap_summary(
     truncated_episodes = 0
     examples: list[dict] = []
 
-    for previous, current in zip(timestamps.iloc[:-1], timestamps.iloc[1:]):
+    for previous, current in zip(timestamps.iloc[:-1], timestamps.iloc[1:], strict=True):
         missing_minutes = int((current - previous).total_seconds() // 60) - 1
         if missing_minutes <= 0:
             continue
