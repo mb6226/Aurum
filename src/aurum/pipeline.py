@@ -213,6 +213,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             frame = frame.rename(columns={source: target})
             break
     invalid_timestamp_rows = 0
+    source_out_of_order_pairs = 0
     if "date" in frame.columns:
         parsed_date = pd.to_datetime(frame["date"], utc=True, errors="coerce")
         if "timestamp_utc" in frame.columns:
@@ -224,6 +225,9 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         if invalid_dates:
             LOG.warning("Dropping %s rows with unparseable dates", invalid_dates)
         frame = frame.dropna(subset=["date"])
+        if "symbol" in frame.columns:
+            source_deltas = frame.groupby("symbol", sort=False)["date"].diff()
+            source_out_of_order_pairs = int((source_deltas < pd.Timedelta(0)).sum())
     if "date" in frame.columns:
         frame = annotate_point_in_time_availability(
             frame,
@@ -289,6 +293,7 @@ def normalize_and_analyze(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "generated_at": datetime.now(UTC).isoformat(),
         "rows": int(len(frame)),
         "invalid_timestamp_rows_dropped": invalid_timestamp_rows,
+        "source_out_of_order_pairs": source_out_of_order_pairs,
         "symbols": symbols_found,
         "missing_expected_symbols": sorted(EXPECTED_SYMBOLS - set(symbols_found)),
         "unknown_symbol_rows": int(len(unknown_rows)),
@@ -442,6 +447,7 @@ def main() -> None:
             calendar=session_calendars.get(symbol),
             policy=quality_policies.get(symbol),
             source_invalid_timestamp_rows=market_summary["invalid_timestamp_rows_dropped"],
+            source_out_of_order_pairs=market_summary["source_out_of_order_pairs"],
             session_details=(
                 data_integrity["session_analysis"] if symbol in session_calendars else None
             ),
