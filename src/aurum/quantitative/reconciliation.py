@@ -31,7 +31,7 @@ def _index_rows(frame: pd.DataFrame) -> tuple[dict[tuple[str, str], tuple[Any, .
 
     counts: Counter = Counter(key for key in keys if key is not None)
     duplicate_keys = Counter({key: count for key, count in counts.items() if count > 1})
-    indexed: dict[tuple[str, str], pd.Series] = {}
+    indexed: dict[tuple[str, str], tuple[Any, ...]] = {}
     values = frame.loc[:, OHLCV_FIELDS].itertuples(index=False, name=None)
     for key, row_values in zip(keys, values, strict=True):
         if key is not None and counts[key] == 1:
@@ -119,9 +119,9 @@ def reconcile_market_data(
         right_row = right_rows[key]
         differences: list[dict[str, Any]] = []
         outside_tolerance = False
-        for field in OHLCV_FIELDS:
-            left_value = _numeric_value(left_row[field])
-            right_value = _numeric_value(right_row[field])
+        for field_index, field in enumerate(OHLCV_FIELDS):
+            left_value = _numeric_value(left_row[field_index])
+            right_value = _numeric_value(right_row[field_index])
             if left_value is None or right_value is None:
                 differences.append(
                     {

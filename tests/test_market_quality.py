@@ -75,6 +75,8 @@ def test_quality_policy_rejects_invalid_outside_session_fraction() -> None:
     with pytest.raises(ValueError, match="maximum_outside_session_fraction"):
         MarketDataQualityPolicy(maximum_outside_session_fraction=1.1)
 
+
+
 def test_quality_report_preserves_precomputed_session_details() -> None:
     details = {
         "observed_bars_inside_configured_sessions": 2,
