@@ -132,6 +132,7 @@ def session_gap_summary(
     parsed = pd.to_datetime(frame[timestamp_column], utc=True, errors="coerce").dropna()
     timestamps = parsed.drop_duplicates().sort_values()
     outside_session = sum(not calendar.is_open(value) for value in timestamps)
+    inside_session = len(timestamps) - outside_session
     expected_missing = 0
     closed_minutes = 0
     gap_episodes = 0
@@ -177,6 +178,7 @@ def session_gap_summary(
         "timezone": calendar.timezone_name,
         "timestamp_convention": calendar.timestamp_convention,
         "observed_unique_timestamps": int(len(timestamps)),
+        "observed_bars_inside_configured_sessions": int(inside_session),
         "observed_bars_outside_configured_sessions": int(outside_session),
         "gap_episodes": gap_episodes,
         "expected_missing_m1_bars_scanned": expected_missing,
